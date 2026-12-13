@@ -247,6 +247,16 @@ pub fn run() -> Result<()> {
             return Ok(());
         }
 
+        // Config::load creates the config on first run. It loads before the
+        // renderer so the renderer builds its text formats in the
+        // configured language.
+        let first_run = !Config::path().exists();
+        if let Err(error) = Config::adopt_defaults() {
+            eprintln!("New defaults: {error}");
+        }
+        let (config, config_error) = Config::load();
+        crate::i18n::set_language(config.language);
+
         let renderer = Renderer::new()?;
         let system_dpi = GetDpiForSystem();
         let instance = GetModuleHandleW(None)?;
@@ -307,12 +317,6 @@ pub fn run() -> Result<()> {
             SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
         )?;
 
-        // Config::load creates the config on first run.
-        let first_run = !Config::path().exists();
-        if let Err(error) = Config::adopt_defaults() {
-            eprintln!("New defaults: {error}");
-        }
-        let (config, config_error) = Config::load();
         let (events_tx, events_rx) = channel();
         let (files_tx, files_rx) = channel();
         // Icons are drawn at 32 DIPs; extract them at the system DPI's pixel size.
@@ -826,7 +830,15 @@ impl Launcher {
         let file_search_changed = config.file_search != self.config.file_search
             || config.file_search_everything != self.config.file_search_everything
             || config.file_search_exclude != self.config.file_search_exclude;
+        let language_changed = config.language != self.config.language;
         self.config = config;
+        if language_changed {
+            // Rebuild the launchers and the dock text formats with the new
+            // language on their next paint.
+            crate::i18n::set_language(self.config.language);
+            crate::dock::clear_shared_formats();
+            let _ = self.renderer.refresh_formats();
+        }
         self.updates.configure(self.hwnd, self.config.check_for_updates);
         self.taskbar_failures = 0;
         self.sync_shell();

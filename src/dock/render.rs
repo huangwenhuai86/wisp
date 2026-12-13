@@ -17,7 +17,7 @@ use windows::Win32::Graphics::Direct2D::{Common::*, *};
 use windows::Win32::Graphics::DirectWrite::*;
 use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM;
 use windows::Win32::UI::WindowsAndMessaging::{GetClientRect, GetForegroundWindow};
-use windows::core::{PCWSTR, Result, w};
+use windows::core::{PCWSTR, Result};
 use windows_numerics::Matrix3x2;
 
 /// Vertical layout, in DIPs, shared by the app slots and the status parts.
@@ -101,18 +101,23 @@ struct Shared {
     text_font: PCWSTR,
     display_font: PCWSTR,
     icon_font: PCWSTR,
-    /// By font scale: the dock's icon size sets one, the popups use 1.
-    formats: std::cell::RefCell<HashMap<u32, std::rc::Rc<Formats>>>,
+    /// Bumped when the interface language changes, so every renderer
+    /// refetches its formats on the next paint.
+    generation: std::cell::Cell<u32>,
+    /// By language generation and font scale: the dock's icon size sets one,
+    /// the popups use 1.
+    formats: std::cell::RefCell<HashMap<u64, std::rc::Rc<Formats>>>,
+}
+
+thread_local! {
+    static SHARED: std::mem::ManuallyDrop<std::cell::OnceCell<std::rc::Rc<Shared>>> =
+        const { std::mem::ManuallyDrop::new(std::cell::OnceCell::new()) };
 }
 
 impl Shared {
     fn get() -> Result<std::rc::Rc<Shared>> {
         // Never dropped: the set lives as long as Wisp, and releasing it
         // while the process exits crashed in Direct2D's teardown.
-        thread_local! {
-            static SHARED: std::mem::ManuallyDrop<std::cell::OnceCell<std::rc::Rc<Shared>>> =
-                const { std::mem::ManuallyDrop::new(std::cell::OnceCell::new()) };
-        }
         SHARED.with(|cell| {
             if let Some(shared) = cell.get() {
                 return Ok(shared.clone());
@@ -127,6 +132,7 @@ impl Shared {
                     text_font: fonts.text,
                     display_font: fonts.display,
                     icon_font: fonts.icons,
+                    generation: std::cell::Cell::new(0),
                     formats: Default::default(),
                 })
             };
@@ -134,10 +140,17 @@ impl Shared {
         })
     }
 
-    fn formats(&self, scale: f32) -> Result<std::rc::Rc<Formats>> {
-        if let Some(formats) = self.formats.borrow().get(&scale.to_bits()) {
+    /// The cache key for a renderer's formats: the language generation and
+    /// the font scale together.
+    fn formats_key(&self, scale: f32) -> u64 {
+        ((self.generation.get() as u64) << 32) | scale.to_bits() as u64
+    }
+
+    fn formats(&self, key: u64) -> Result<std::rc::Rc<Formats>> {
+        if let Some(formats) = self.formats.borrow().get(&key) {
             return Ok(formats.clone());
         }
+        let scale = f32::from_bits(key as u32);
         let formats = std::rc::Rc::new(create_formats(
             &self.dw,
             self.text_font,
@@ -145,15 +158,33 @@ impl Shared {
             self.icon_font,
             scale,
         )?);
-        self.formats.borrow_mut().insert(scale.to_bits(), formats.clone());
+        self.formats.borrow_mut().insert(key, formats.clone());
         Ok(formats)
     }
+
+    /// Drops every cached format set and bumps the generation, so each
+    /// renderer rebuilds with the current interface language on its next
+    /// paint.
+    fn clear_formats(&self) {
+        self.generation.set(self.generation.get().wrapping_add(1));
+        self.formats.borrow_mut().clear();
+    }
+}
+
+/// Rebuilds the dock's text formats with the current interface language on
+/// the next paint. Called when the language setting changes.
+pub fn clear_shared_formats() {
+    SHARED.with(|cell| {
+        if let Some(shared) = cell.get() {
+            shared.clear_formats();
+        }
+    });
 }
 
 pub struct Renderer {
     shared: std::rc::Rc<Shared>,
     formats: std::rc::Rc<Formats>,
-    format_scale: f32,
+    format_key: u64,
     target: Option<Target>,
     shared_target: Option<Target>,
     percent_width: Option<f32>,
@@ -230,7 +261,7 @@ fn centered_format(
             DWRITE_FONT_STYLE_NORMAL,
             DWRITE_FONT_STRETCH_NORMAL,
             size,
-            w!("en-us"),
+            crate::i18n::dwrite_locale(),
         )?;
         format.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)?;
         format.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
@@ -249,7 +280,7 @@ fn create_formats(dw: &IDWriteFactory, text: PCWSTR, display: PCWSTR, icons: PCW
             DWRITE_FONT_STYLE_NORMAL,
             DWRITE_FONT_STRETCH_NORMAL,
             12.0,
-            w!("en-us"),
+            crate::i18n::dwrite_locale(),
         )?;
         tip.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING)?;
         tip.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR)?;
@@ -261,7 +292,7 @@ fn create_formats(dw: &IDWriteFactory, text: PCWSTR, display: PCWSTR, icons: PCW
             DWRITE_FONT_STYLE_NORMAL,
             DWRITE_FONT_STRETCH_NORMAL,
             11.5,
-            w!("en-us"),
+            crate::i18n::dwrite_locale(),
         )?;
         row.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING)?;
         row.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
@@ -284,7 +315,7 @@ fn create_formats(dw: &IDWriteFactory, text: PCWSTR, display: PCWSTR, icons: PCW
             DWRITE_FONT_STYLE_NORMAL,
             DWRITE_FONT_STRETCH_NORMAL,
             11.5 * scale,
-            w!("en-us"),
+            crate::i18n::dwrite_locale(),
         )?;
         thumb_row.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING)?;
         thumb_row.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
@@ -304,7 +335,7 @@ fn create_formats(dw: &IDWriteFactory, text: PCWSTR, display: PCWSTR, icons: PCW
                 DWRITE_FONT_STYLE_NORMAL,
                 DWRITE_FONT_STRETCH_NORMAL,
                 size,
-                w!("en-us"),
+                crate::i18n::dwrite_locale(),
             )?;
             format.SetTextAlignment(alignment)?;
             format.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
@@ -371,11 +402,12 @@ impl Renderer {
     pub fn new() -> Result<Self> {
         {
             let shared = Shared::get()?;
-            let formats = shared.formats(1.0)?;
+            let format_key = shared.formats_key(1.0);
+            let formats = shared.formats(format_key)?;
             Ok(Self {
                 shared,
                 formats,
-                format_scale: 1.0,
+                format_key,
                 target: None,
                 shared_target: None,
                 percent_width: None,
@@ -444,9 +476,10 @@ impl Renderer {
     }
 
     fn update_formats(&mut self, scale: f32) -> Result<()> {
-        if self.format_scale != scale {
-            self.formats = self.shared.formats(scale)?;
-            self.format_scale = scale;
+        let key = self.shared.formats_key(scale);
+        if self.format_key != key {
+            self.formats = self.shared.formats(key)?;
+            self.format_key = key;
             self.percent_width = None;
         }
         Ok(())

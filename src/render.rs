@@ -475,9 +475,9 @@ impl SearchAssets {
                 page_lines,
                 folder,
                 stroke,
-                enter: Keycap::new(dw, keys, "Enter")?,
-                tab: Keycap::new(dw, keys, "Tab")?,
-                actions: Keycap::new(dw, keys, "Actions")?,
+                enter: Keycap::new(dw, keys, crate::i18n::tr("Enter"))?,
+                tab: Keycap::new(dw, keys, crate::i18n::tr("Tab"))?,
+                actions: Keycap::new(dw, keys, crate::i18n::tr("Actions"))?,
             })
         }
     }
@@ -495,43 +495,51 @@ pub struct Renderer {
     stops: Vec<(usize, usize, Rect)>,
 }
 
+/// Builds every text format for the interface's current language.
+fn build_formats(dwrite: &IDWriteFactory) -> Result<Formats> {
+    unsafe {
+        let fonts = Fonts::installed(dwrite);
+        let (ui, icons) = (fonts.text, fonts.icons);
+        let formats = Formats {
+            query: text_format(dwrite, ui, 18.0, DWRITE_FONT_WEIGHT_NORMAL)?,
+            title: ellipsized(dwrite, text_format(dwrite, ui, 14.0, DWRITE_FONT_WEIGHT_MEDIUM)?)?,
+            settings_query: text_format(dwrite, fonts.display, 20.0, DWRITE_FONT_WEIGHT_NORMAL)?,
+            settings_title: ellipsized(dwrite, text_format(dwrite, ui, 14.5, DWRITE_FONT_WEIGHT_NORMAL)?)?,
+            keys: text_format(dwrite, ui, 11.0, DWRITE_FONT_WEIGHT_NORMAL)?,
+            key_hints: text_format(dwrite, ui, 11.0, DWRITE_FONT_WEIGHT_NORMAL)?,
+            subtitle: ellipsized(dwrite, text_format(dwrite, ui, 12.0, DWRITE_FONT_WEIGHT_NORMAL)?)?,
+            hint: text_format(dwrite, ui, 12.0, DWRITE_FONT_WEIGHT_NORMAL)?,
+            lock: text_format(dwrite, icons, 13.0, DWRITE_FONT_WEIGHT_NORMAL)?,
+            section: text_format(dwrite, ui, 12.0, DWRITE_FONT_WEIGHT_NORMAL)?,
+            tag: text_format(dwrite, ui, 14.0, DWRITE_FONT_WEIGHT_NORMAL)?,
+            extension: text_format(dwrite, ui, 6.5, DWRITE_FONT_WEIGHT_SEMI_BOLD)?,
+            glyph: text_format(dwrite, icons, 16.0, DWRITE_FONT_WEIGHT_NORMAL)?,
+            search_glyph: text_format(dwrite, icons, 17.0, DWRITE_FONT_WEIGHT_NORMAL)?,
+            letter: text_format(dwrite, ui, 15.0, DWRITE_FONT_WEIGHT_SEMI_BOLD)?,
+            value: text_format(dwrite, fonts.display, 22.0, DWRITE_FONT_WEIGHT_SEMI_BOLD)?,
+            small: ellipsized(dwrite, text_format(dwrite, ui, 12.0, DWRITE_FONT_WEIGHT_NORMAL)?)?,
+        };
+        formats.small.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)?;
+        formats.hint.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_TRAILING)?;
+        for format in [
+            &formats.glyph,
+            &formats.search_glyph,
+            &formats.letter,
+            &formats.keys,
+            &formats.extension,
+        ] {
+            format.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)?;
+        }
+        Ok(formats)
+    }
+}
+
 impl Renderer {
     pub fn new() -> Result<Self> {
         unsafe {
             let d2d: ID2D1Factory = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?;
             let dwrite: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
-            let fonts = Fonts::installed(&dwrite);
-            let (ui, icons) = (fonts.text, fonts.icons);
-            let formats = Formats {
-                query: text_format(&dwrite, ui, 18.0, DWRITE_FONT_WEIGHT_NORMAL)?,
-                title: ellipsized(&dwrite, text_format(&dwrite, ui, 14.0, DWRITE_FONT_WEIGHT_MEDIUM)?)?,
-                settings_query: text_format(&dwrite, fonts.display, 20.0, DWRITE_FONT_WEIGHT_NORMAL)?,
-                settings_title: ellipsized(&dwrite, text_format(&dwrite, ui, 14.5, DWRITE_FONT_WEIGHT_NORMAL)?)?,
-                keys: text_format(&dwrite, ui, 11.0, DWRITE_FONT_WEIGHT_NORMAL)?,
-                key_hints: text_format(&dwrite, ui, 11.0, DWRITE_FONT_WEIGHT_NORMAL)?,
-                subtitle: ellipsized(&dwrite, text_format(&dwrite, ui, 12.0, DWRITE_FONT_WEIGHT_NORMAL)?)?,
-                hint: text_format(&dwrite, ui, 12.0, DWRITE_FONT_WEIGHT_NORMAL)?,
-                lock: text_format(&dwrite, icons, 13.0, DWRITE_FONT_WEIGHT_NORMAL)?,
-                section: text_format(&dwrite, ui, 12.0, DWRITE_FONT_WEIGHT_NORMAL)?,
-                tag: text_format(&dwrite, ui, 14.0, DWRITE_FONT_WEIGHT_NORMAL)?,
-                extension: text_format(&dwrite, ui, 6.5, DWRITE_FONT_WEIGHT_SEMI_BOLD)?,
-                glyph: text_format(&dwrite, icons, 16.0, DWRITE_FONT_WEIGHT_NORMAL)?,
-                search_glyph: text_format(&dwrite, icons, 17.0, DWRITE_FONT_WEIGHT_NORMAL)?,
-                letter: text_format(&dwrite, ui, 15.0, DWRITE_FONT_WEIGHT_SEMI_BOLD)?,
-                value: text_format(&dwrite, fonts.display, 22.0, DWRITE_FONT_WEIGHT_SEMI_BOLD)?,
-                small: ellipsized(&dwrite, text_format(&dwrite, ui, 12.0, DWRITE_FONT_WEIGHT_NORMAL)?)?,
-            };
-            formats.small.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)?;
-            formats.hint.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_TRAILING)?;
-            for format in [
-                &formats.glyph,
-                &formats.search_glyph,
-                &formats.letter,
-                &formats.keys,
-                &formats.extension,
-            ] {
-                format.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)?;
-            }
+            let formats = build_formats(&dwrite)?;
             let search = SearchAssets::new(&d2d, &dwrite, &formats.keys)?;
             Ok(Self {
                 d2d,
@@ -544,6 +552,18 @@ impl Renderer {
                 stops: Vec::new(),
             })
         }
+    }
+
+    /// Rebuilds every format and search asset for the interface's current
+    /// language. The target's cached layouts were built with the old
+    /// formats, so it drops and recreates on the next frame.
+    pub fn refresh_formats(&mut self) -> Result<()> {
+        let formats = build_formats(&self.dwrite)?;
+        let search = SearchAssets::new(&self.d2d, &self.dwrite, &formats.keys)?;
+        self.formats = formats;
+        self.search = search;
+        self.target = None;
+        Ok(())
     }
 
     /// An independent, on-demand target for the retained Settings window.
@@ -782,7 +802,7 @@ pub(crate) unsafe fn text_format(
             DWRITE_FONT_STYLE_NORMAL,
             DWRITE_FONT_STRETCH_NORMAL,
             size,
-            w!("en-us"),
+            crate::i18n::dwrite_locale(),
         )?;
         format.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
         format.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;

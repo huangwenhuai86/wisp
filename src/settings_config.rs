@@ -173,6 +173,10 @@ fn validate_edit(key: &str, value: &Value) -> Result<(), String> {
             return Err("window_list must be always, multiple, thumbnails or off.".into());
         }
         "window_list" => {}
+        "language" if !matches!(value.as_str(), Some("system" | "en" | "zh")) => {
+            return Err("language must be system, en or zh.".into());
+        }
+        "language" => {}
         _ => return Err(format!("Unknown setting: {key}")),
     }
     Ok(())
@@ -181,7 +185,7 @@ fn validate_edit(key: &str, value: &Value) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::{Backdrop, Position, Theme, WindowListMode};
+    use crate::config::{Backdrop, Language, Position, Theme, WindowListMode};
 
     /// A config as Wisp 0.3 wrote it, with a launcher position and a key
     /// that later versions dropped.
@@ -412,6 +416,7 @@ dock_apps = [\"old.app\"]
             ("dock_icon_size", 41.into()),
             ("dock_color", "blue".into()),
             ("dock_color", "#12345".into()),
+            ("language", "fr".into()),
             ("unknown", true.into()),
         ] {
             assert!(store.set(key, value).is_err(), "{key}");
@@ -421,6 +426,7 @@ dock_apps = [\"old.app\"]
             store.set("window_list", "thumbnails".into()).unwrap().window_list,
             WindowListMode::Thumbnails
         );
+        assert_eq!(store.set("language", "zh".into()).unwrap().language, Language::Zh);
         assert!(validate_url("https://example.com/?q={query}").is_ok());
         assert!(validate_url("https://example.com/?q={QUERY}").is_err());
         assert_eq!(store.set("max_results", 20.into()).unwrap().max_results, 20);

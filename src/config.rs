@@ -100,6 +100,27 @@ impl WindowListMode {
     }
 }
 
+/// The language the interface shows. `System` follows Windows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum Language {
+    #[default]
+    System,
+    En,
+    Zh,
+}
+
+impl Language {
+    /// The value in config.toml.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::System => "system",
+            Self::En => "en",
+            Self::Zh => "zh",
+        }
+    }
+}
+
 /// The one model of config.toml: the launcher runs on it and Settings shows
 /// and edits it. Keys missing from the user's file take their value from
 /// `config-0.3.toml`, then from the default config, so an old config means
@@ -145,6 +166,8 @@ pub struct Config {
     pub file_search_exclude: Vec<String>,
     pub file_search_everything: bool,
     pub window_list: WindowListMode,
+    /// The interface language: "system", "en" or "zh".
+    pub language: Language,
 }
 
 impl Default for Config {

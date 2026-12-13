@@ -34,6 +34,8 @@ mod files;
 mod history;
 #[path = "../src/hotkey.rs"]
 mod hotkey;
+#[path = "../src/i18n.rs"]
+mod i18n;
 #[path = "../src/indexer.rs"]
 mod indexer;
 #[path = "../src/install.rs"]

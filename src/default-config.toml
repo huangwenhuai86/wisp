@@ -14,6 +14,9 @@ win_number_keys = true
 # Results visible at once.
 max_results = 8
 
+# The interface language: "system" follows Windows, or "en" or "zh".
+language = "system"
+
 # "system", "dark" or "light"
 theme = "system"
 

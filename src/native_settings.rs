@@ -195,6 +195,7 @@ fn open_path(page: usize, path: PathBuf, preview: bool) -> Result<()> {
         Ok(c) => (c, None),
         Err(e) => (Config::default(), Some(e)),
     };
+    crate::i18n::set_language(config.language);
     let renderer = crate::render::Renderer::new()?;
     unsafe {
         let instance = GetModuleHandleW(None)?;
@@ -220,9 +221,9 @@ fn open_path(page: usize, path: PathBuf, preview: bool) -> Result<()> {
         let width = bounds.right - bounds.left;
         let height = bounds.bottom - bounds.top;
         let title = windows::core::HSTRING::from(if page == 4 {
-            format!("Welcome to {}", crate::channel::NAME)
+            crate::i18n::fmt_ordered(crate::i18n::tr("Welcome to {name}"), &[&crate::channel::NAME])
         } else {
-            format!("{} Settings", crate::channel::NAME)
+            crate::i18n::fmt_ordered(crate::i18n::tr("{name} Settings"), &[&crate::channel::NAME])
         });
         let hwnd = CreateWindowExW(
             WINDOW_EX_STYLE::default(),
@@ -419,7 +420,7 @@ impl Settings {
         for (i, p) in PAGES.iter().enumerate() {
             rows.push(Control::new(
                 &format!("nav:{i}"),
-                p,
+                crate::i18n::tr(p),
                 "",
                 Kind::Link(p.to_string()),
                 true,
@@ -658,6 +659,35 @@ impl Settings {
                 Kind::Toggle(self.autostart),
                 true,
             );
+            add("language-heading", crate::i18n::tr("Language"), "", Kind::Heading, true);
+            let language_selected = match c.language {
+                crate::config::Language::System => 0,
+                crate::config::Language::En => 1,
+                crate::config::Language::Zh => 2,
+            };
+            add(
+                "language",
+                crate::i18n::tr("Language"),
+                crate::i18n::tr("The language Wisp's interface shows."),
+                Kind::Select {
+                    choices: vec![
+                        (
+                            crate::config::Language::System.name().into(),
+                            crate::i18n::tr("Follow the system").into(),
+                        ),
+                        (
+                            crate::config::Language::En.name().into(),
+                            "English".into(),
+                        ),
+                        (
+                            crate::config::Language::Zh.name().into(),
+                            "简体中文".into(),
+                        ),
+                    ],
+                    selected: language_selected,
+                },
+                true,
+            );
         }
         if let Some(error) = &self.error {
             rows.push(Control::new("error", error, "", Kind::Heading, true));
@@ -771,6 +801,12 @@ impl Settings {
             Ok(c) => {
                 self.config = c;
                 self.error = None;
+                if key == "language" {
+                    // Rebuild this window's formats with the new language.
+                    crate::i18n::set_language(self.config.language);
+                    self.formats = std::cell::OnceCell::new();
+                    let _ = self.renderer.refresh_formats();
+                }
                 if !self.preview {
                     system::notify_launcher();
                 }

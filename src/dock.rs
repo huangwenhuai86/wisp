@@ -51,6 +51,9 @@ mod tray;
 #[path = "dock/window_list.rs"]
 mod window_list;
 
+/// Rebuilds the dock's text formats with the current interface language.
+pub(crate) use render::clear_shared_formats;
+
 use flyout_menu::{ProcessIdentity, forward_flyout_menu_event, poll_flyout_clicks};
 use focus::FocusTimer;
 use fullscreen::{
