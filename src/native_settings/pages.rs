@@ -15,66 +15,70 @@ impl Settings {
     pub(super) fn page_rows(&self, rows: &mut Vec<Control>) {
         let c = &self.config;
         let edge = crate::dock::logic::Edge::parse(&c.dock_edge);
-        let edge_name = edge.name();
+        let edge_name = match edge {
+            crate::dock::logic::Edge::Bottom => crate::i18n::tr("Bottom"),
+            crate::dock::logic::Edge::Left => crate::i18n::tr("Left"),
+            crate::dock::logic::Edge::Right => crate::i18n::tr("Right"),
+        };
         let mut add =
             |id: &str, label: &str, hint: &str, kind: Kind| rows.push(Control::new(id, label, hint, kind, true));
         if let Some(step) = self.welcome {
             if step == 0 {
                 add(
                     "intro",
-                    &format!(
-                        "Move the pointer to the {edge_name} edge of the screen to see the dock. Press the shortcut, type a few letters of an app or file, and press Enter."
+                    &crate::i18n::fmt(
+                        crate::i18n::tr("Move the pointer to the {edge} edge of the screen to see the dock. Press the shortcut, type a few letters of an app or file, and press Enter."),
+                        &[("edge", &edge_name)],
                     ),
                     "",
                     Kind::Heading,
                 );
             }
             if step < 2 {
-                add("hotkey", "Shortcut", "", Kind::Text(c.hotkey.clone()));
+                add("hotkey", crate::i18n::tr("Shortcut"), "", Kind::Text(c.hotkey.clone()));
                 add(
                     "record",
                     "",
                     "",
                     Kind::Button(
                         if self.recording {
-                            "Press a shortcut..."
+                            crate::i18n::tr("Press a shortcut...").into()
                         } else {
-                            "Record"
+                            crate::i18n::tr("Record").into()
                         }
-                        .into(),
                     ),
                 );
                 add(
                     "win_key",
-                    "Use Win key",
-                    "Tap the Windows key alone to open Wisp instead of Start.",
+                    crate::i18n::tr("Use Win key"),
+                    crate::i18n::tr("Tap the Windows key alone to open Wisp instead of Start."),
                     Kind::Toggle(c.win_key),
                 );
                 if !c.win_key && system::has_shortcut_conflict(&c.hotkey, self.conflict) {
                     add(
                         "warning",
-                        "PowerToys Run also uses Alt+Space.",
-                        "Turn it off in PowerToys Settings, or choose another shortcut.",
+                        crate::i18n::tr("PowerToys Run also uses Alt+Space."),
+                        crate::i18n::tr("Turn it off in PowerToys Settings, or choose another shortcut."),
                         Kind::Heading,
                     );
                 }
             } else {
-                add("autostart", "Start with Windows", "", Kind::Toggle(self.autostart));
+                add("autostart", crate::i18n::tr("Start with Windows"), "", Kind::Toggle(self.autostart));
                 add(
                     "tray-hint",
-                    "To change settings later, right-click the Wisp icon in the notification area and select Settings. With the dock, the icon is behind the \u{2304} button.",
+                    crate::i18n::tr("To change settings later, right-click the Wisp icon in the notification area and select Settings. With the dock, the icon is behind the \u{2304} button."),
                     "",
                     Kind::Heading,
                 );
             }
             if step > 0 {
-                add("back", "", "", Kind::Button("Back".into()));
+                add("back", "", "", Kind::Button(crate::i18n::tr("Back").into()));
             }
             add(
                 "next",
                 "",
                 "",
-                Kind::Button(if step == 2 { "Done" } else { "Next" }.into()),
+                Kind::Button(if step == 2 { crate::i18n::tr("Done") } else { crate::i18n::tr("Next") }.into()),
             );
             for row in rows.iter_mut().skip(4) {
                 if matches!(row.id.as_str(), "hotkey" | "record") {
@@ -88,20 +92,28 @@ impl Settings {
         }
         match self.page {
             1 => {
-                add("look", "Look", "", Kind::Heading);
+                add("look", crate::i18n::tr("Look"), "", Kind::Heading);
                 for (id, label, hint, values, current) in [
                     (
                         "theme",
-                        "Theme",
+                        crate::i18n::tr("Theme"),
                         "",
-                        vec![("system", "System"), ("dark", "Dark"), ("light", "Light")],
+                        vec![
+                            ("system", crate::i18n::tr("System")),
+                            ("dark", crate::i18n::tr("Dark")),
+                            ("light", crate::i18n::tr("Light")),
+                        ],
                         c.theme.name(),
                     ),
                     (
                         "backdrop",
-                        "Backdrop",
-                        "Acrylic and Mica blur what is behind the launcher and fade in. Solid appears at once.",
-                        vec![("acrylic", "Acrylic"), ("mica", "Mica"), ("solid", "Solid")],
+                        crate::i18n::tr("Backdrop"),
+                        crate::i18n::tr("Acrylic and Mica blur what is behind the launcher and fade in. Solid appears at once."),
+                        vec![
+                            ("acrylic", crate::i18n::tr("Acrylic")),
+                            ("mica", crate::i18n::tr("Mica")),
+                            ("solid", crate::i18n::tr("Solid")),
+                        ],
                         c.backdrop.name(),
                     ),
                 ] {
@@ -118,8 +130,8 @@ impl Settings {
                 }
                 add(
                     "transparency",
-                    "Transparency",
-                    "How much of Acrylic or Mica shows through. Solid ignores it.",
+                    crate::i18n::tr("Transparency"),
+                    crate::i18n::tr("How much of Acrylic or Mica shows through. Solid ignores it."),
                     Kind::Slider {
                         value: i64::from(c.transparency),
                         min: 0,
@@ -127,29 +139,33 @@ impl Settings {
                     },
                 );
                 // The Windows accent, a few named colors, and a color set in config.toml.
-                let mut choices: Vec<(String, String)> = std::iter::once(("", "Windows accent"))
+                let mut choices: Vec<(String, String)> =
+                    std::iter::once(("", crate::i18n::tr("Windows accent")))
                     .chain(HIGHLIGHTS.iter().copied())
-                    .map(|(value, label)| (value.into(), label.into()))
+                    .map(|(value, label)| (value.into(), crate::i18n::tr(label).into()))
                     .collect();
                 let current = c.highlight_color.trim().to_uppercase();
                 if !current.is_empty() && !choices.iter().any(|(value, _)| *value == current) {
-                    choices.push((current.clone(), format!("Custom {current}")));
+                    choices.push((
+                        current.clone(),
+                        crate::i18n::fmt(crate::i18n::tr("Custom {color}"), &[("color", &current)]),
+                    ));
                 }
                 let selected = choices.iter().position(|(value, _)| *value == current).unwrap_or(0);
                 add(
                     "highlight_color",
-                    "Highlight color",
-                    "Selected rows, matched letters, switches and sliders.",
+                    crate::i18n::tr("Highlight color"),
+                    crate::i18n::tr("Selected rows, matched letters, switches and sliders."),
                     Kind::Select { choices, selected },
                 );
-                add("advanced", "Advanced", "", Kind::Button(String::new()));
+                add("advanced", crate::i18n::tr("Advanced"), "", Kind::Button(String::new()));
                 if self.advanced {
                     add(
                         "dock_margin",
                         if edge.vertical() {
-                            "Gap beside the dock"
+                            crate::i18n::tr("Gap beside the dock")
                         } else {
-                            "Gap below the dock"
+                            crate::i18n::tr("Gap below the dock")
                         },
                         "",
                         Kind::Slider {
@@ -160,35 +176,35 @@ impl Settings {
                     );
                     add(
                         "custom-color",
-                        "Custom dock color",
-                        "Colors the dock and the launcher.",
+                        crate::i18n::tr("Custom dock color"),
+                        crate::i18n::tr("Colors the dock and the launcher."),
                         Kind::Toggle(!c.dock_color.is_empty()),
                     );
                     if !c.dock_color.is_empty() {
                         add(
                             "picker",
-                            "Dock color",
-                            "With Acrylic, the color's alpha sets how much of the theme's acrylic shows through. Mica and Solid show the color at full strength.",
+                            crate::i18n::tr("Dock color"),
+                            crate::i18n::tr("With Acrylic, the color's alpha sets how much of the theme's acrylic shows through. Mica and Solid show the color at full strength."),
                             Kind::Button(self.shown_color().into()),
                         );
                         if self.picker {
                             let color = self.shown_color();
                             add(
                                 "preset",
-                                "Palette",
+                                crate::i18n::tr("Palette"),
                                 "",
                                 Kind::Select {
                                     choices: PRESETS.iter().map(|s| (s.to_string(), s.to_string())).collect(),
                                     selected: PRESETS.iter().position(|s| *s == color).unwrap_or(2),
                                 },
                             );
-                            add("dock_color_hex", "Hex", "", Kind::Text(color.into()));
+                            add("dock_color_hex", crate::i18n::tr("Hex"), "", Kind::Text(color.into()));
                             let rgba = rgba(color);
                             for (i, (id, label)) in [
-                                ("red", "Red"),
-                                ("green", "Green"),
-                                ("blue", "Blue"),
-                                ("alpha", "Opacity"),
+                                ("red", crate::i18n::tr("Red")),
+                                ("green", crate::i18n::tr("Green")),
+                                ("blue", crate::i18n::tr("Blue")),
+                                ("alpha", crate::i18n::tr("Opacity")),
                             ]
                             .iter()
                             .enumerate()
@@ -198,10 +214,10 @@ impl Settings {
                         }
                     }
                 }
-                add("results", "Results", "", Kind::Heading);
+                add("results", crate::i18n::tr("Results"), "", Kind::Heading);
                 add(
                     "max_results",
-                    "Visible results",
+                    crate::i18n::tr("Visible results"),
                     "",
                     Kind::Slider {
                         value: c.max_results as i64,
@@ -211,91 +227,101 @@ impl Settings {
                 );
             }
             2 => {
-                add("apps-web", "Apps and web", "", Kind::Heading);
+                add("apps-web", crate::i18n::tr("Apps and web"), "", Kind::Heading);
                 add(
                     "show_recent",
-                    "Recent apps",
-                    "Shown when the search box is empty.",
+                    crate::i18n::tr("Recent apps"),
+                    crate::i18n::tr("Shown when the search box is empty."),
                     Kind::Toggle(c.show_recent),
                 );
                 add(
                     "clear_search",
-                    "Clear search after opening",
+                    crate::i18n::tr("Clear search after opening"),
                     "",
                     Kind::Toggle(c.clear_search),
                 );
                 add(
                     "search_url",
-                    "Web search URL",
-                    "Wisp replaces {query} with your search text.",
+                    crate::i18n::tr("Web search URL"),
+                    crate::i18n::tr("Wisp replaces {query} with your search text."),
                     Kind::Text(c.search_url.clone()),
                 );
-                add("files", "Files", "", Kind::Heading);
-                add("file_search", "File search", "", Kind::Toggle(c.file_search));
+                add("files", crate::i18n::tr("Files"), "", Kind::Heading);
+                add("file_search", crate::i18n::tr("File search"), "", Kind::Toggle(c.file_search));
                 add(
                     "file_search_everything",
-                    "Use Everything",
-                    "When Everything is running, search every drive with it.",
+                    crate::i18n::tr("Use Everything"),
+                    crate::i18n::tr("When Everything is running, search every drive with it."),
                     Kind::Toggle(c.file_search_everything),
                 );
                 add(
                     "folder",
-                    "Skipped folders",
-                    "Names that start with a dot are always skipped.",
+                    crate::i18n::tr("Skipped folders"),
+                    crate::i18n::tr("Names that start with a dot are always skipped."),
                     Kind::Text(self.folder.clone()),
                 );
-                add("add-folder", "", "", Kind::Button("Add".into()));
+                add("add-folder", "", "", Kind::Button(crate::i18n::tr("Add").into()));
                 for (i, name) in c.file_search_exclude.iter().enumerate() {
-                    add(&format!("remove:{i}"), name, "", Kind::Button("Remove".into()));
+                    add(&format!("remove:{i}"), name, "", Kind::Button(crate::i18n::tr("Remove").into()));
                 }
             }
             3 => {
-                let mut version = format!("Version {}", env!("CARGO_PKG_VERSION"));
+                let mut version =
+                    crate::i18n::fmt_ordered(crate::i18n::tr("Version {}"), &[&env!("CARGO_PKG_VERSION")]);
                 if let Some(check) = self.update_notice.status(crate::util::now_secs()) {
                     version.push_str(" · ");
                     version.push_str(&check);
                 }
                 add("version", "Wisp", &version, Kind::Heading);
                 let (status, label) = match &self.updates {
-                    Updates::Idle => ("".into(), "Check for updates"),
-                    Updates::Checking => ("Checking for updates...".into(), "Checking..."),
+                    Updates::Idle => ("".into(), crate::i18n::tr("Check for updates")),
+                    Updates::Checking => (
+                        crate::i18n::tr("Checking for updates...").into(),
+                        crate::i18n::tr("Checking..."),
+                    ),
                     Updates::Latest => (
                         if crate::channel::NIGHTLY {
-                            "Nightly builds skip checks."
+                            crate::i18n::tr("Nightly builds skip checks.")
                         } else {
-                            "Up to date."
+                            crate::i18n::tr("Up to date.")
                         }
                         .into(),
-                        "Check again",
+                        crate::i18n::tr("Check again"),
                     ),
                     Updates::Available(release) => (
-                        format!("Wisp {} is available.", release.version()),
-                        "Install and restart",
+                        crate::i18n::fmt(
+                            crate::i18n::tr("Wisp {version} is available."),
+                            &[("version", &release.version())],
+                        ),
+                        crate::i18n::tr("Install and restart"),
                     ),
-                    Updates::Installing => ("Installing and restarting...".into(), "Installing..."),
-                    Updates::Failed(error) => (error.clone(), "Try again"),
+                    Updates::Installing => (
+                        crate::i18n::tr("Installing and restarting...").into(),
+                        crate::i18n::tr("Installing..."),
+                    ),
+                    Updates::Failed(error) => (error.clone(), crate::i18n::tr("Try again")),
                 };
                 // Package-manager installs update through their manager.
                 let status = match crate::install::current_manager() {
                     Some(manager) if status.is_empty() => manager.instruction().to_string(),
                     _ => status,
                 };
-                add("update-action", "Updates", &status, Kind::Button(label.into()));
+                add("update-action", crate::i18n::tr("Updates"), &status, Kind::Button(label.into()));
                 if matches!(self.updates, Updates::Available(_)) {
-                    add("release-notes", "", "", Kind::Link("What's new".into()));
+                    add("release-notes", "", "", Kind::Link(crate::i18n::tr("What's new").into()));
                 }
                 add("links", "", "", Kind::Heading);
                 add(
                     "open-config",
-                    "Config file",
+                    crate::i18n::tr("Config file"),
                     &self.store.path.display().to_string(),
-                    Kind::Button("Open".into()),
+                    Kind::Button(crate::i18n::tr("Open").into()),
                 );
                 add(
                     "source",
-                    "Source code",
+                    crate::i18n::tr("Source code"),
                     "github.com/SumirSeth/wisp",
-                    Kind::Button("Open".into()),
+                    Kind::Button(crate::i18n::tr("Open").into()),
                 );
             }
             _ => {}
@@ -341,7 +367,7 @@ impl Settings {
         let mut color = rgba(self.shown_color());
         if let Some(channel) = channel {
             let Ok(value) = text.parse::<u8>() else {
-                self.error = Some("Enter a whole number from 0 to 255.".into());
+                self.error = Some(crate::i18n::tr("Enter a whole number from 0 to 255.").into());
                 self.rebuild();
                 return;
             };
@@ -353,7 +379,7 @@ impl Settings {
             }] = value;
         } else {
             if text.is_empty() || crate::settings_config::validate_color(text).is_err() {
-                self.error = Some("Use #RRGGBB or #RRGGBBAA.".into());
+                self.error = Some(crate::i18n::tr("Use #RRGGBB or #RRGGBBAA.").into());
                 self.rebuild();
                 return;
             }
@@ -372,14 +398,14 @@ impl Settings {
     pub(super) fn add_folder(&mut self, text: &str) {
         let name = text.trim();
         if name.is_empty() || name.contains(['/', '\\']) {
-            self.error = Some("Enter a folder name, such as node_modules.".into());
+            self.error = Some(crate::i18n::tr("Enter a folder name, such as node_modules.").into());
         } else if self
             .config
             .file_search_exclude
             .iter()
             .any(|s| s.eq_ignore_ascii_case(name))
         {
-            self.error = Some("This folder name is already in the list.".into());
+            self.error = Some(crate::i18n::tr("This folder name is already in the list.").into());
         } else {
             let mut folders = self.config.file_search_exclude.clone();
             folders.push(name.into());

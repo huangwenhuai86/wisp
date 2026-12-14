@@ -256,15 +256,26 @@ impl State {
 
     pub fn status(&self, now: u64) -> Option<String> {
         if let Some(reason) = &self.failure {
-            return Some(format!("Couldn't check: {reason}"));
+            return Some(crate::i18n::fmt(
+                crate::i18n::tr("Couldn't check: {reason}"),
+                &[("reason", reason)],
+            ));
         }
         let age = now.saturating_sub(self.checked_at?);
         let (count, unit) = match age {
-            0..60 => return Some("Checked just now".into()),
+            0..60 => return Some(crate::i18n::tr("Checked just now").into()),
             60..3600 => (age / 60, "minute"),
             3600..86400 => (age / 3600, "hour"),
             _ => (age / 86400, "day"),
         };
+        if crate::i18n::is_chinese() {
+            let unit_zh = match unit {
+                "minute" => "分钟",
+                "hour" => "小时",
+                _ => "天",
+            };
+            return Some(format!("{count}{unit_zh}前检查过"));
+        }
         let plural = if count == 1 { "" } else { "s" };
         Some(format!("Checked {count} {unit}{plural} ago"))
     }
@@ -301,7 +312,14 @@ mod tests {
         let loaded = State::load(&path);
         assert_eq!(loaded.last_notified, loaded.version);
         assert_eq!(loaded.checked_at, state.checked_at);
-        assert_eq!(loaded.status(103_600).as_deref(), Some("Checked 1 hour ago"));
+        assert_eq!(
+            loaded.status(103_600).as_deref(),
+            Some(if crate::i18n::is_chinese() {
+                "1小时前检查过"
+            } else {
+                "Checked 1 hour ago"
+            })
+        );
         assert!(loaded.available());
         for version in ["0.1.0", env!("CARGO_PKG_VERSION"), "oops", "0.99", "0.9.0-beta"] {
             state.version = version.into();

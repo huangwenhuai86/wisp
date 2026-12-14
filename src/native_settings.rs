@@ -342,7 +342,7 @@ impl Settings {
             self.updates = if sent.is_ok() {
                 Updates::Checking
             } else {
-                Updates::Failed("Couldn't check: launcher unavailable".into())
+                Updates::Failed(crate::i18n::tr("Couldn't check: launcher unavailable").into())
             };
             self.rebuild();
             return;
@@ -424,11 +424,12 @@ impl Settings {
         let c = &self.config;
         let mut rows = Vec::new();
         for (i, p) in PAGES.iter().enumerate() {
+            let name = crate::i18n::tr(p);
             rows.push(Control::new(
                 &format!("nav:{i}"),
-                crate::i18n::tr(p),
+                name,
                 "",
-                Kind::Link(p.to_string()),
+                Kind::Link(name.to_string()),
                 true,
             ));
         }
@@ -438,12 +439,12 @@ impl Settings {
             let mut add = |id: &str, label: &str, hint: &str, kind: Kind, enabled: bool| {
                 rows.push(Control::new(id, label, hint, kind, enabled))
             };
-            add("launcher", "Launcher", "", Kind::Heading, true);
+            add("launcher", crate::i18n::tr("Launcher"), "", Kind::Heading, true);
             add(
                 "hotkey",
-                "Shortcut",
+                crate::i18n::tr("Shortcut"),
                 if c.win_key {
-                    "Turn off Use Win key to choose a shortcut."
+                    crate::i18n::tr("Turn off Use Win key to choose a shortcut.")
                 } else {
                     ""
                 },
@@ -456,67 +457,66 @@ impl Settings {
                 "",
                 Kind::Button(
                     if self.recording {
-                        "Press a shortcut..."
+                        crate::i18n::tr("Press a shortcut...").into()
                     } else {
-                        "Record"
+                        crate::i18n::tr("Record").into()
                     }
-                    .into(),
                 ),
                 !c.win_key,
             );
             if !c.win_key && system::has_shortcut_conflict(&c.hotkey, self.conflict) {
                 add(
                     "warning",
-                    "PowerToys Run also uses Alt+Space.",
-                    "Turn it off in PowerToys Settings, or choose another shortcut.",
+                    crate::i18n::tr("PowerToys Run also uses Alt+Space."),
+                    crate::i18n::tr("Turn it off in PowerToys Settings, or choose another shortcut."),
                     Kind::Heading,
                     true,
                 );
             }
             add(
                 "win_key",
-                "Use Win key",
-                "Tap the Windows key alone to open Wisp instead of Start.",
+                crate::i18n::tr("Use Win key"),
+                crate::i18n::tr("Tap the Windows key alone to open Wisp instead of Start."),
                 Kind::Toggle(c.win_key),
                 true,
             );
             add(
                 "win_number_keys",
-                "Use Win+number for dock apps",
-                "Win+1 through Win+0 switch to or open dock apps. Add Shift to start a new instance.",
+                crate::i18n::tr("Use Win+number for dock apps"),
+                crate::i18n::tr("Win+1 through Win+0 switch to or open dock apps. Add Shift to start a new instance."),
                 Kind::Toggle(c.win_number_keys),
                 c.dock,
             );
-            add("dock-group", "Dock", "", Kind::Heading, true);
-            add("dock", "Show the dock", "", Kind::Toggle(c.dock), true);
+            add("dock-group", crate::i18n::tr("Dock"), "", Kind::Heading, true);
+            add("dock", crate::i18n::tr("Show the dock"), "", Kind::Toggle(c.dock), true);
             add(
                 "dock_autohide",
-                "Keep the dock visible",
-                "While the taskbar is hidden, windows stop above the dock.",
+                crate::i18n::tr("Keep the dock visible"),
+                crate::i18n::tr("While the taskbar is hidden, windows stop above the dock."),
                 Kind::Toggle(!c.dock_autohide),
                 c.dock,
             );
             add(
                 "dock_dodge_windows",
-                "Hide only when windows overlap",
+                crate::i18n::tr("Hide only when windows overlap"),
                 "",
                 Kind::Toggle(c.dock_dodge_windows),
                 c.dock && c.dock_autohide,
             );
             add(
                 "dock_over_fullscreen",
-                "Show over fullscreen apps",
+                crate::i18n::tr("Show over fullscreen apps"),
                 "",
                 Kind::Toggle(c.dock_over_fullscreen),
                 c.dock,
             );
             let mut screens = vec![
-                ("pointer".into(), "Follow the pointer".into()),
-                ("main".into(), "Main screen".into()),
+                ("pointer".into(), crate::i18n::tr("Follow the pointer").into()),
+                ("main".into(), crate::i18n::tr("Main screen").into()),
             ];
             screens.extend(crate::screens::list().into_iter().map(|s| (s.id, s.name)));
             if !c.dock_screen.is_empty() && !screens.iter().any(|(v, _)| v.eq_ignore_ascii_case(&c.dock_screen)) {
-                screens.push((c.dock_screen.clone(), "A screen that isn't connected".into()));
+                screens.push((c.dock_screen.clone(), crate::i18n::tr("A screen that isn't connected").into()));
             }
             let selected = screens
                 .iter()
@@ -524,9 +524,9 @@ impl Settings {
                 .unwrap_or(0);
             add(
                 "dock_screen",
-                "Screen",
+                crate::i18n::tr("Screen"),
                 if !c.dock_autohide && matches!(c.dock_screen.as_str(), "" | "pointer") {
-                    "Uses the main screen while the dock stays visible."
+                    crate::i18n::tr("Uses the main screen while the dock stays visible.")
                 } else {
                     ""
                 },
@@ -537,14 +537,18 @@ impl Settings {
                 c.dock,
             );
             let edge = crate::dock::logic::Edge::parse(&c.dock_edge);
-            let edge_choices = [("bottom", "Bottom"), ("left", "Left"), ("right", "Right")];
+            let edge_choices = [
+                ("bottom", crate::i18n::tr("Bottom")),
+                ("left", crate::i18n::tr("Left")),
+                ("right", crate::i18n::tr("Right")),
+            ];
             let edge_selected = edge_choices
                 .iter()
                 .position(|(value, _)| *value == edge.name())
                 .unwrap_or(0);
             add(
                 "dock_edge",
-                "Edge",
+                crate::i18n::tr("Edge"),
                 "",
                 Kind::Select {
                     choices: edge_choices
@@ -557,14 +561,14 @@ impl Settings {
             );
             add(
                 "dock_search_button",
-                "Search button",
+                crate::i18n::tr("Search button"),
                 "",
                 Kind::Toggle(c.dock_search_button),
                 c.dock,
             );
             add(
                 "dock_icon_size",
-                "App icon size",
+                crate::i18n::tr("App icon size"),
                 &format!("{} DIP", c.dock_icon_size),
                 Kind::Slider {
                     value: c.dock_icon_size as i64,
@@ -576,52 +580,52 @@ impl Settings {
             let pins = crate::dock::pins::load(&self.store.path.with_file_name("dock-pins.toml")).len();
             add(
                 "unpin",
-                "Pinned apps",
-                &format!("{pins} pinned"),
-                Kind::Button("Unpin all".into()),
+                crate::i18n::tr("Pinned apps"),
+                &crate::i18n::fmt(crate::i18n::tr("{pins} pinned"), &[("pins", &pins)]),
+                Kind::Button(crate::i18n::tr("Unpin all").into()),
                 pins > 0,
             );
             let choices = vec![
-                ("thumbnails".into(), "Previews".into()),
-                ("multiple".into(), "Titles, for multiple windows".into()),
-                ("always".into(), "Titles, always".into()),
-                ("off".into(), "Off".into()),
+                ("thumbnails".into(), crate::i18n::tr("Previews").into()),
+                ("multiple".into(), crate::i18n::tr("Titles, for multiple windows").into()),
+                ("always".into(), crate::i18n::tr("Titles, always").into()),
+                ("off".into(), crate::i18n::tr("Off").into()),
             ];
             let selected = choices.iter().position(|(v, _)| v == c.window_list.name()).unwrap_or(0);
             add(
                 "window_list",
-                "App window list",
-                "Lists an app's windows when you hover its icon.",
+                crate::i18n::tr("App window list"),
+                crate::i18n::tr("Lists an app's windows when you hover its icon."),
                 Kind::Select { choices, selected },
                 true,
             );
             add(
                 "hide_taskbar",
-                "Hide the taskbar",
-                "The taskbar comes back when Wisp quits.",
+                crate::i18n::tr("Hide the taskbar"),
+                crate::i18n::tr("The taskbar comes back when Wisp quits."),
                 Kind::Toggle(c.hide_taskbar),
                 true,
             );
             add(
                 "position",
-                "Launcher at the bottom",
+                crate::i18n::tr("Launcher at the bottom"),
                 "",
                 Kind::Toggle(c.position == Position::Bottom),
                 !c.dock || !edge.vertical(),
             );
-            add("status", "Status", "", Kind::Heading, true);
+            add("status", crate::i18n::tr("Status"), "", Kind::Heading, true);
             add(
                 "group-status",
-                "Group status icons",
+                crate::i18n::tr("Group status icons"),
                 "",
                 Kind::Toggle(!c.dock_status_group.is_empty()),
                 !c.dock_status_group.is_empty() || !c.dock_status_icons.is_empty(),
             );
             for (name, title) in [
-                ("sound", "Sound"),
-                ("battery", "Battery"),
-                ("wifi", "Wi-Fi"),
-                ("bluetooth", "Bluetooth"),
+                ("sound", crate::i18n::tr("Sound")),
+                ("battery", crate::i18n::tr("Battery")),
+                ("wifi", crate::i18n::tr("Wi-Fi")),
+                ("bluetooth", crate::i18n::tr("Bluetooth")),
             ] {
                 let selected = if c.dock_status_group.iter().any(|s| s == name) {
                     0
@@ -636,31 +640,31 @@ impl Settings {
                     "",
                     Kind::Select {
                         choices: vec![
-                            ("group".into(), "In group".into()),
-                            ("icon".into(), "Own icon".into()),
-                            ("hidden".into(), "Hidden".into()),
+                            ("group".into(), crate::i18n::tr("In group").into()),
+                            ("icon".into(), crate::i18n::tr("Own icon").into()),
+                            ("hidden".into(), crate::i18n::tr("Hidden").into()),
                         ],
                         selected,
                     },
                     true,
                 );
             }
-            add("updates", "Updates", "", Kind::Heading, true);
+            add("updates", crate::i18n::tr("Updates"), "", Kind::Heading, true);
             add(
                 "check_for_updates",
-                "Check for updates",
+                crate::i18n::tr("Check for updates"),
                 if crate::channel::NIGHTLY {
-                    "Nightly builds skip checks."
+                    crate::i18n::tr("Nightly builds skip checks.")
                 } else {
-                    "Daily, except on metered connections."
+                    crate::i18n::tr("Daily, except on metered connections.")
                 },
                 Kind::Toggle(c.check_for_updates),
                 true,
             );
-            add("startup", "Startup", "", Kind::Heading, true);
+            add("startup", crate::i18n::tr("Startup"), "", Kind::Heading, true);
             add(
                 "autostart",
-                "Start with Windows",
+                crate::i18n::tr("Start with Windows"),
                 "",
                 Kind::Toggle(self.autostart),
                 true,
@@ -701,14 +705,14 @@ impl Settings {
                 "reload",
                 "",
                 "",
-                Kind::Button("Reload config".into()),
+                Kind::Button(crate::i18n::tr("Reload config").into()),
                 true,
             ));
             rows.push(Control::new(
                 "open-config",
                 "",
                 "",
-                Kind::Link("Open config file".into()),
+                Kind::Link(crate::i18n::tr("Open config file").into()),
                 true,
             ));
         }
@@ -1076,7 +1080,10 @@ impl Settings {
                 0x70..=0x87 => format!("F{}", vk - 0x70 + 1),
                 0x30..=0x5a => (vk as u8 as char).to_string(),
                 _ => {
-                    self.error = Some("Use a letter, number, Space, Enter or F1-F24, or type the shortcut.".into());
+                    self.error = Some(
+                        crate::i18n::tr("Use a letter, number, Space, Enter or F1-F24, or type the shortcut.")
+                            .into(),
+                    );
                     self.rebuild();
                     return;
                 }
@@ -1248,8 +1255,8 @@ impl Settings {
                     &p.text,
                 );
                 text(
-                    self.welcome.map_or(PAGES[page], |step| {
-                        ["Welcome to Wisp", "Check the shortcut", "Start with Windows"][step]
+                    self.welcome.map_or(crate::i18n::tr(PAGES[page]), |step| {
+                        crate::i18n::tr(["Welcome to Wisp", "Check the shortcut", "Start with Windows"][step])
                     }),
                     D2D_RECT_F {
                         left: if self.welcome.is_some() { 56. } else { 228. },
@@ -1723,7 +1730,7 @@ impl Settings {
                                 &if c.id == "max_results" {
                                     value.to_string()
                                 } else if c.id == "dock_margin" && *value == 0 {
-                                    "On the edge".into()
+                                    crate::i18n::tr("On the edge").into()
                                 } else {
                                     format!("{value} DIP")
                                 },
@@ -1834,7 +1841,11 @@ impl Settings {
                             };
                             let placeholder = shown.is_empty() && c.id == "folder";
                             text(
-                                if placeholder { "Folder name" } else { shown },
+                                if placeholder {
+                                    crate::i18n::tr("Folder name")
+                                } else {
+                                    shown
+                                },
                                 D2D_RECT_F {
                                     top: field.top,
                                     bottom: field.bottom,
@@ -2377,7 +2388,7 @@ mod tests {
         assert!(
             s.controls
                 .iter()
-                .any(|c| c.id == "update-action" && c.label == "Updates")
+                .any(|c| c.id == "update-action" && c.label == crate::i18n::tr("Updates"))
         );
         assert_eq!(before, std::fs::read_to_string(&s.store.path).unwrap());
         s.welcome = Some(0);

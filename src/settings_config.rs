@@ -11,7 +11,10 @@ fn choice(value: &str, choices: &[&str], key: &str) -> Result<(), String> {
     if choices.contains(&value) {
         Ok(())
     } else {
-        Err(format!("{key} must be {}.", choices.join(", ")))
+        Err(crate::i18n::fmt(
+            crate::i18n::tr("{key} must be {choices}."),
+            &[("key", &key), ("choices", &choices.join(", "))],
+        ))
     }
 }
 
@@ -20,7 +23,7 @@ pub fn validate_color(value: &str) -> Result<(), String> {
     if crate::config::is_color(value) {
         Ok(())
     } else {
-        Err("Use a color like #1E3A8A, or #1E3A8AC0 to set its opacity.".into())
+        Err(crate::i18n::tr("Use a color like #1E3A8A, or #1E3A8AC0 to set its opacity.").into())
     }
 }
 
@@ -28,7 +31,7 @@ pub fn validate_url(value: &str) -> Result<(), String> {
     if value.contains("{query}") {
         Ok(())
     } else {
-        Err("Add {query} where the search text should go.".into())
+        Err(crate::i18n::tr("Add {query} where the search text should go.").into())
     }
 }
 
@@ -46,7 +49,10 @@ impl Store {
         match std::fs::read_to_string(&self.path) {
             Ok(text) => Ok(text),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(DEFAULT_CONFIG.to_owned()),
-            Err(error) => Err(format!("Cannot read config.toml: {error}")),
+            Err(error) => Err(crate::i18n::fmt(
+                crate::i18n::tr("Cannot read config.toml: {error}"),
+                &[("error", &error)],
+            )),
         }
     }
 
@@ -69,7 +75,10 @@ impl Store {
         match file.persist_noclobber(&self.path) {
             Ok(_) => Ok(()),
             Err(error) if error.error.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
-            Err(error) => Err(format!("Cannot create config.toml: {}", error.error)),
+            Err(error) => Err(crate::i18n::fmt(
+                crate::i18n::tr("Cannot create config.toml: {error}"),
+                &[("error", &error.error)],
+            )),
         }
     }
 
@@ -110,43 +119,68 @@ fn parse(text: &str) -> Result<Config, String> {
 fn validate_edit(key: &str, value: &Value) -> Result<(), String> {
     match key {
         "dock_status_group" | "dock_status_icons" => {
-            let values = value.as_array().ok_or("Choose a list of status names.")?;
+            let values = value
+                .as_array()
+                .ok_or_else(|| crate::i18n::tr("Choose a list of status names.").to_owned())?;
             let mut seen = Vec::new();
             for value in values {
-                let name = value.as_str().ok_or("Status names must be text.")?;
+                let name = value
+                    .as_str()
+                    .ok_or_else(|| crate::i18n::tr("Status names must be text.").to_owned())?;
                 choice(name, &["sound", "battery", "wifi", "bluetooth"], key)?;
                 if seen.contains(&name) {
-                    return Err("Each status name must appear only once.".into());
+                    return Err(crate::i18n::tr("Each status name must appear only once.").into());
                 }
                 seen.push(name);
             }
         }
         "hotkey" => {
-            crate::hotkey::parse(value.as_str().ok_or("Shortcut must be text.")?)?;
+            crate::hotkey::parse(
+                value
+                    .as_str()
+                    .ok_or_else(|| crate::i18n::tr("Shortcut must be text.").to_owned())?,
+            )?;
         }
-        "win_key" | "win_number_keys" if !value.is_bool() => return Err(format!("{key} must be true or false.")),
+        "win_key" | "win_number_keys" if !value.is_bool() => {
+            return Err(crate::i18n::fmt(
+                crate::i18n::tr("{key} must be true or false."),
+                &[("key", &key)],
+            ))
+        }
         "win_key" | "win_number_keys" => {}
-        "search_url" => validate_url(value.as_str().ok_or("Search URL must be text.")?)?,
+        "search_url" => validate_url(
+            value
+                .as_str()
+                .ok_or_else(|| crate::i18n::tr("Search URL must be text.").to_owned())?,
+        )?,
         "max_results" if !value.as_integer().is_some_and(|value| (1..=20).contains(&value)) => {
-            return Err("Choose between 1 and 20 results.".into());
+            return Err(crate::i18n::tr("Choose between 1 and 20 results.").into());
         }
         "position" if !matches!(value.as_str(), Some("center" | "bottom")) => {
-            return Err("position must be center or bottom.".into());
+            return Err(crate::i18n::tr("position must be center or bottom.").into());
         }
-        "dock_color" => validate_color(value.as_str().ok_or("Dock color must be text.")?)?,
-        "highlight_color" => validate_color(value.as_str().ok_or("Highlight color must be text.")?)?,
-        "dock_screen" if !value.is_str() => return Err("dock_screen must be text.".into()),
+        "dock_color" => validate_color(
+            value
+                .as_str()
+                .ok_or_else(|| crate::i18n::tr("Dock color must be text.").to_owned())?,
+        )?,
+        "highlight_color" => validate_color(
+            value
+                .as_str()
+                .ok_or_else(|| crate::i18n::tr("Highlight color must be text.").to_owned())?,
+        )?,
+        "dock_screen" if !value.is_str() => return Err(crate::i18n::tr("dock_screen must be text.").into()),
         "dock_edge" if value.as_str().and_then(crate::dock::logic::Edge::try_parse).is_none() => {
-            return Err("dock_edge must be bottom, left or right.".into());
+            return Err(crate::i18n::tr("dock_edge must be bottom, left or right.").into());
         }
         "dock_icon_size" if !value.as_integer().is_some_and(|size| (24..=40).contains(&size)) => {
-            return Err("Choose an app icon size between 24 and 40 DIP.".into());
+            return Err(crate::i18n::tr("Choose an app icon size between 24 and 40 DIP.").into());
         }
         "transparency" if !value.as_integer().is_some_and(|t| (0..=100).contains(&t)) => {
-            return Err("Choose a transparency between 0 and 100.".into());
+            return Err(crate::i18n::tr("Choose a transparency between 0 and 100.").into());
         }
         "dock_margin" if !value.as_integer().is_some_and(|gap| (0..=24).contains(&gap)) => {
-            return Err("Choose a gap between 0 and 24 DIP.".into());
+            return Err(crate::i18n::tr("Choose a gap between 0 and 24 DIP.").into());
         }
         "check_for_updates"
         | "theme"
@@ -170,14 +204,21 @@ fn validate_edit(key: &str, value: &Value) -> Result<(), String> {
         | "dock_edge"
         | "hide_taskbar" => {}
         "window_list" if !matches!(value.as_str(), Some("always" | "multiple" | "thumbnails" | "off")) => {
-            return Err("window_list must be always, multiple, thumbnails or off.".into());
+            return Err(crate::i18n::tr(
+                "window_list must be always, multiple, thumbnails or off."
+            ).into());
         }
         "window_list" => {}
         "language" if !matches!(value.as_str(), Some("system" | "en" | "zh")) => {
-            return Err("language must be system, en or zh.".into());
+            return Err(crate::i18n::tr("language must be system, en or zh.").into());
         }
         "language" => {}
-        _ => return Err(format!("Unknown setting: {key}")),
+        _ => {
+            return Err(crate::i18n::fmt(
+                crate::i18n::tr("Unknown setting: {key}"),
+                &[("key", &key)],
+            ))
+        }
     }
     Ok(())
 }
