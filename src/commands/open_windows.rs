@@ -5,7 +5,7 @@ use windows::{
     Win32::{
         Foundation::{CloseHandle, E_ACCESSDENIED, HANDLE, HWND, LPARAM, WAIT_OBJECT_0, WPARAM},
         Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute},
-        Storage::FileSystem::QueryDosDeviceW,
+        Storage::FileSystem::{GetLogicalDriveStringsW, QueryDosDeviceW},
         System::{
             SystemInformation::GetSystemDirectoryW,
             Threading::{
@@ -69,7 +69,24 @@ pub fn dock_window(hwnd: isize) -> Option<Window> {
     }
 }
 
+/// The process's executable path in DOS form (`C:\…`). Empty only when
+/// Windows does not tell: neither opening the process nor the kernel's own
+/// process table knows its image.
 pub fn process_path(pid: u32) -> String {
+    let path = open_process_path(pid);
+    if !path.is_empty() {
+        return path;
+    }
+    // A process this user cannot open — an elevated game, for example — still
+    // has a kernel-side image path, which identifies its window like any other.
+    let kernel = kernel_process_path(pid);
+    if kernel.is_empty() {
+        return String::new();
+    }
+    dos_process_path(&kernel)
+}
+
+fn open_process_path(pid: u32) -> String {
     unsafe {
         let Ok(process) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else {
             return String::new();
@@ -84,6 +101,38 @@ pub fn process_path(pid: u32) -> String {
             String::new()
         }
     }
+}
+
+/// Maps a kernel NT image path (`\Device\HarddiskVolume…\…`) to the DOS path
+/// (`C:\…`) of the drive holding it. A device no mapped drive leads to keeps
+/// its NT path, which still names the executable.
+fn dos_process_path(nt: &str) -> String {
+    let mut drives = [0u16; 256];
+    let len = unsafe { GetLogicalDriveStringsW(Some(&mut drives)) } as usize;
+    let mut rest = &drives[..len.min(drives.len())];
+    while let Some(end) = rest.iter().position(|&c| c == 0) {
+        let entry = &rest[..end];
+        if entry.len() >= 2 && entry[1] == b':' as u16 {
+            let probe: Vec<u16> = entry[..2].iter().copied().chain([0]).collect();
+            let mut device = [0u16; 512];
+            let device_len = unsafe { QueryDosDeviceW(PCWSTR(probe.as_ptr()), Some(&mut device)) } as usize;
+            if device_len > 0 && device_len <= device.len() {
+                let stop = device[..device_len].iter().position(|&c| c == 0).unwrap_or(device_len);
+                let device = String::from_utf16_lossy(&device[..stop]).trim_end_matches('\\').to_lowercase();
+                if !device.is_empty()
+                    && nt.len() > device.len()
+                    && nt.is_char_boundary(device.len())
+                    && nt[..device.len()].eq_ignore_ascii_case(&device)
+                    && nt.as_bytes()[device.len()] == b'\\'
+                {
+                    let drive = String::from_utf16_lossy(&entry[..2]);
+                    return format!("{drive}{}", &nt[device.len()..]);
+                }
+            }
+        }
+        rest = &rest[end + 1..];
+    }
+    nt.to_owned()
 }
 
 /// Brings the window to the front, restoring it if minimized. Works while the
@@ -1066,6 +1115,65 @@ mod tests {
         assert!(live_nt.as_deref().is_some_and(|p| p.starts_with(r"\Device\")));
         let self_nt = kernel_process_path(std::process::id());
         assert!(self_nt.starts_with(r"\Device\"), "unexpected NT path: {self_nt}");
+    }
+
+    #[test]
+    fn kernel_paths_convert_to_dos_and_reach_processes_the_user_cannot_open() {
+        use windows::Win32::System::Diagnostics::ToolHelp::*;
+
+        // The system drive's device mapping is real on any machine.
+        let probe: Vec<u16> = "C:\0".encode_utf16().collect();
+        let mut device = [0u16; 512];
+        let device_len = unsafe { QueryDosDeviceW(PCWSTR(probe.as_ptr()), Some(&mut device)) } as usize;
+        assert!(device_len > 0 && device_len <= device.len(), "C: has no device mapping");
+        let stop = device[..device_len].iter().position(|&c| c == 0).unwrap_or(device_len);
+        let device = String::from_utf16_lossy(&device[..stop]);
+        assert!(!device.is_empty());
+
+        // A kernel path on the system drive converts to its DOS path; the
+        // device name matches whatever its casing, and the file part keeps it.
+        let nt = format!("{device}\\Game\\war3.exe");
+        assert_eq!(dos_process_path(&nt), "C:\\Game\\war3.exe");
+        assert_eq!(dos_process_path(&nt.to_lowercase()), "C:\\game\\war3.exe");
+        // A device no drive maps to keeps its NT path, which still names the file.
+        let unmapped = r"\Device\WispUnknownDevice42\Game\war3.exe";
+        assert_eq!(dos_process_path(unmapped), unmapped);
+        // A bare device path has no file part to convert.
+        assert_eq!(dos_process_path(&device), device);
+
+        // A SYSTEM service process still resolves, whether the direct query
+        // or the kernel fallback provides the path.
+        let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) }.expect("process snapshot");
+        let mut entry = PROCESSENTRY32W {
+            dwSize: size_of::<PROCESSENTRY32W>() as u32,
+            ..Default::default()
+        };
+        let mut found = 0;
+        unsafe {
+            let mut next = Process32FirstW(snapshot, &mut entry);
+            while next.is_ok() {
+                let len = entry
+                    .szExeFile
+                    .iter()
+                    .position(|c| *c == 0)
+                    .unwrap_or(entry.szExeFile.len());
+                let name = String::from_utf16_lossy(&entry.szExeFile[..len]);
+                if ["services.exe", "lsass.exe"].iter().any(|n| name.eq_ignore_ascii_case(n)) {
+                    let path = process_path(entry.th32ProcessID);
+                    assert!(!path.is_empty(), "the kernel fallback found no path for {name}");
+                    let lowered = name.to_lowercase();
+                    let stem = lowered.trim_end_matches(".exe");
+                    assert!(program_name(&path).eq_ignore_ascii_case(stem));
+                    found += 1;
+                }
+                next = Process32NextW(snapshot, &mut entry);
+            }
+            let _ = CloseHandle(snapshot);
+        }
+        assert!(found > 0, "no SYSTEM service process was found");
+
+        // A pid with no process at all stays empty.
+        assert!(process_path(0).is_empty());
     }
 
     #[test]
