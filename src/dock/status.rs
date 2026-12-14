@@ -455,11 +455,11 @@ mod tests {
             format!(
                 "{}\n{}\n{}\n{}",
                 crate::i18n::fmt_ordered("Volume {}%", &[&42u32]),
-                crate::i18n::fmt_ordered("Battery {}%{}", &[&80u32, crate::i18n::tr(", charging")]),
-                crate::i18n::fmt("Wi-Fi: {n}", &[("n", "Office")]),
+                crate::i18n::fmt_ordered("Battery {}%{}", &[&80u32, &crate::i18n::tr(", charging")]),
+                crate::i18n::fmt("Wi-Fi: {n}", &[("n", &"Office")]),
                 crate::i18n::fmt(
                     &crate::i18n::fmt_ordered("Bluetooth: {name} (+{})", &[&1usize]),
-                    &[("name", "Headphones")]
+                    &[("name", &"Headphones")]
                 )
             )
         );
@@ -471,7 +471,7 @@ mod tests {
             format!(
                 "{}\n{}\n{}\n{}",
                 crate::i18n::tr("Muted"),
-                crate::i18n::fmt_ordered("Battery {}%{}", &[&80u32, crate::i18n::tr(", charging")]),
+                crate::i18n::fmt_ordered("Battery {}%{}", &[&80u32, &crate::i18n::tr(", charging")]),
                 crate::i18n::tr("Wi-Fi on, not connected"),
                 crate::i18n::tr("Bluetooth on")
             )
@@ -491,7 +491,7 @@ mod tests {
             status.tooltip_for(&radios, &[StatusItem::Battery, StatusItem::Wifi]),
             format!(
                 "{}\n{}",
-                crate::i18n::fmt_ordered("Battery {}%{}", &[&80u32, crate::i18n::tr(", charging")]),
+                crate::i18n::fmt_ordered("Battery {}%{}", &[&80u32, &crate::i18n::tr(", charging")]),
                 crate::i18n::tr("Wi-Fi off")
             )
         );
