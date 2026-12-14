@@ -2481,9 +2481,9 @@ impl Launcher {
             anchor: util::utf16_offset(text, self.editor.anchor()),
             caret_visible: self.caret_visible,
             placeholder: if self.scope.is_some() || self.surface.is_some() {
-                "Filter"
+                crate::i18n::tr("Filter")
             } else {
-                PLACEHOLDER
+                crate::i18n::tr(PLACEHOLDER)
             },
             chip: match (&self.scope, &self.surface) {
                 (_, Some(open)) => self.surfaces.specs.get(open.index).map(|spec| spec.title.as_str()),
