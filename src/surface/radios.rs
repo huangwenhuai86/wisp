@@ -505,9 +505,9 @@ impl Panel {
             widget.quiet = true;
             if matches!(&self.phase, Phase::Password(name) if name == &widget.label) {
                 let dots = "\u{2022}".repeat(self.password.len());
-                widget.editor = Some(crate::i18n::fmt(
+                widget.editor = Some(crate::i18n::fmt_ordered(
                     "Password  {}  \u{b7}  Enter to connect \u{b7} Esc to cancel",
-                    &[(dots.as_str(), &dots)],
+                    &[&dots],
                 ));
             }
             widget.id = if i == 0 {

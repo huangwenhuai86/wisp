@@ -115,6 +115,20 @@ pub(super) fn translate(key: &str) -> Option<&'static str> {
         "SPI_SETWORKAREA did not take effect" => Some("SPI_SETWORKAREA 未生效"),
         "SPI_GETWORKAREA disagrees with primary monitor rcWork" => Some("SPI_GETWORKAREA 与主显示器 rcWork 不一致"),
         "Invalid taskbar watchdog arguments" => Some("任务栏看门狗参数无效"),
+        // 2026-12-14: launcher radio rows (commands/mod.rs radio_item region).
+        "Turn on" => Some("打开"),
+        "Turn off" => Some("关闭"),
+        "Turn {name} on" => Some("打开 {name}"),
+        "Turn {name} off" => Some("关闭 {name}"),
+        "{name} is already on" => Some("{name} 已开启"),
+        "{name} is already off" => Some("{name} 已关闭"),
+        "{name} is off" => Some("{name} 已关闭"),
+        "Tab for {what}" => Some("按 Tab 查看{what}"),
+        "Connected to {device}" => Some("已连接到 {device}"),
+        "Connected to {first} and {more} more" => Some("已连接到 {first}，另有 {more} 项"),
+        "Wi-Fi settings" => Some("Wi-Fi 设置"),
+        "Bluetooth settings" => Some("蓝牙设置"),
+        "Windows Settings" => Some("Windows 设置"),
         _ => None,
     }
 }

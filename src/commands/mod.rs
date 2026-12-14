@@ -487,9 +487,9 @@ fn row(title: impl Into<String>, subtitle: impl Into<String>, action: Action) ->
 }
 
 fn open(title: &str, link: &str) -> ResultItem {
-    row(title, "Windows Settings", Action::Open(link.into()))
+    row(title, crate::i18n::tr("Windows Settings"), Action::Open(link.into()))
         .glyph(glyph::SETTINGS)
-        .verb("Open")
+        .verb(crate::i18n::tr("Open"))
 }
 
 /// Whether the query lists open windows instead of searching.
@@ -553,41 +553,54 @@ fn radio_item(
     drill: Drill,
     settings: &str,
 ) -> ResultItem {
+    let name = crate::i18n::tr(name);
     match state {
-        None => row(name, "Checking…", Action::Open(settings.into())).verb("Open"),
+        None => row(name, crate::i18n::tr("Checking…"), Action::Open(settings.into()))
+            .verb(crate::i18n::tr("Open")),
         Some(None) => row(
             name,
-            format!("This PC has no {name} adapter"),
+            crate::i18n::fmt("This PC has no {name} adapter.", &[("name", &name)]),
             Action::Open(settings.into()),
         )
-        .verb("Open"),
+        .verb(crate::i18n::tr("Open")),
         Some(Some((on, detail))) => match target {
             Some(target) => {
-                let title = format!("Turn {name} {}", if target { "on" } else { "off" });
+                let title = if target {
+                    crate::i18n::fmt("Turn {name} on", &[("name", &name)])
+                } else {
+                    crate::i18n::fmt("Turn {name} off", &[("name", &name)])
+                };
                 let subtitle = if on == target {
-                    format!("{name} is already {}", if on { "on" } else { "off" })
+                    if on {
+                        crate::i18n::fmt("{name} is already on", &[("name", &name)])
+                    } else {
+                        crate::i18n::fmt("{name} is already off", &[("name", &name)])
+                    }
                 } else if detail.is_empty() {
-                    format!("{name} is off")
+                    crate::i18n::fmt("{name} is off", &[("name", &name)])
                 } else {
                     detail
                 };
-                row(title, subtitle, Action::Command(power(target))).verb(if target { "Turn on" } else { "Turn off" })
+                row(title, subtitle, Action::Command(power(target)))
+                    .verb(crate::i18n::tr(if target { "Turn off" } else { "Turn on" }))
             }
             None => {
-                let word = if on { "On" } else { "Off" };
+                let word = crate::i18n::tr(if on { "On" } else { "Off" });
+                let tab =
+                    crate::i18n::fmt("Tab for {what}", &[("what", &drill.title().to_lowercase())]);
                 let mut item = row(
                     format!("{name} · {word}"),
                     if detail.is_empty() {
-                        format!("Tab for {}", drill.title().to_lowercase())
+                        tab
                     } else {
-                        format!("{detail} · Tab for {}", drill.title().to_lowercase())
+                        format!("{detail} · {tab}")
                     },
                     Action::Command(power(!on)),
                 )
-                .verb(if on { "Turn off" } else { "Turn on" });
+                .verb(crate::i18n::tr(if on { "Turn off" } else { "Turn on" }));
                 if on {
                     let start = format!("{name} · ").encode_utf16().count() as u32;
-                    item.highlights = vec![(start, 2)];
+                    item.highlights = vec![(start, word.encode_utf16().count() as u32)];
                 }
                 item.drill = Some(drill);
                 item
@@ -606,8 +619,10 @@ fn wifi_items(words: &[&str], state: Option<&Option<wifi::State>>) -> Vec<Result
     let state = state.map(|s| {
         s.as_ref().map(|s| {
             let detail = match &s.network {
-                Some(network) => format!("Connected to {network}"),
-                None if s.on => "Not connected".into(),
+                Some(network) => {
+                    crate::i18n::fmt("Connected to {device}", &[("device", &network.as_str())])
+                }
+                None if s.on => crate::i18n::tr("Not connected").into(),
                 None => String::new(),
             };
             (s.on, detail)
@@ -623,7 +638,7 @@ fn wifi_items(words: &[&str], state: Option<&Option<wifi::State>>) -> Vec<Result
             WIFI_SETTINGS,
         )
         .glyph(glyph::WIFI),
-        open("Wi-Fi settings", WIFI_SETTINGS),
+        open(crate::i18n::tr("Wi-Fi settings"), WIFI_SETTINGS),
     ]
 }
 
@@ -638,9 +653,12 @@ fn bluetooth_items(words: &[&str], state: Option<&Option<bluetooth::State>>) -> 
         s.as_ref().map(|s| {
             let detail = match s.connected.as_slice() {
                 _ if !s.on => String::new(),
-                [] => "No devices connected".into(),
-                [one] => format!("Connected to {one}"),
-                [first, rest @ ..] => format!("Connected to {first} and {} more", rest.len()),
+                [] => crate::i18n::tr("No devices connected").into(),
+                [one] => crate::i18n::fmt("Connected to {device}", &[("device", &one.as_str())]),
+                [first, rest @ ..] => crate::i18n::fmt(
+                    "Connected to {first} and {more} more",
+                    &[("first", &first.as_str()), ("more", &rest.len().to_string())],
+                ),
             };
             (s.on, detail)
         })
@@ -655,7 +673,7 @@ fn bluetooth_items(words: &[&str], state: Option<&Option<bluetooth::State>>) -> 
             BLUETOOTH_SETTINGS,
         )
         .glyph(glyph::BLUETOOTH),
-        open("Bluetooth settings", BLUETOOTH_SETTINGS),
+        open(crate::i18n::tr("Bluetooth settings"), BLUETOOTH_SETTINGS),
     ]
 }
 
@@ -1243,25 +1261,54 @@ mod tests {
         assert!(titles("note", &state).is_empty());
         assert!(titles("wifi please", &state).is_empty());
         for query in ["wi", "wifi", "Wi-Fi", "wireless", "wlan"] {
-            assert_eq!(titles(query, &state)[0], "Wi-Fi · On", "{query}");
+            assert_eq!(
+                titles(query, &state)[0],
+                format!("{} · {}", crate::i18n::tr("Wi-Fi"), crate::i18n::tr("On")),
+                "{query}"
+            );
         }
         let off = &search("wifi off", &state)[0];
-        assert_eq!(off.title, "Turn Wi-Fi off");
+        let wifi = crate::i18n::tr("Wi-Fi");
+        assert_eq!(
+            off.title,
+            crate::i18n::fmt("Turn {name} off", &[("name", &wifi)])
+        );
         assert!(matches!(off.action, Action::Command(Command::WifiPower(false))));
     }
 
     #[test]
     fn radio_rows_toggle_and_drill_into_lists() {
         let on = &search("wifi", &ready())[0];
-        assert_eq!(on.subtitle, "Connected to Home · Tab for networks");
-        assert_eq!(on.enter_label(), "Turn off");
+        let device = crate::i18n::fmt("Connected to {device}", &[("device", &"Home")]);
+        let tab = crate::i18n::fmt(
+            "Tab for {what}",
+            &[("what", &Drill::WifiNetworks.title().to_lowercase())],
+        );
+        assert_eq!(on.subtitle, format!("{device} · {tab}"));
+        assert_eq!(on.enter_label(), crate::i18n::tr("Turn off"));
         assert_eq!(on.drill, Some(Drill::WifiNetworks));
-        assert_eq!(on.highlights, vec![(8, 2)]);
-        assert_eq!(search("wifi", &State::default())[0].subtitle, "Checking…");
+        let word = crate::i18n::tr("On");
+        assert_eq!(
+            on.highlights,
+            vec![(
+                format!("{} · ", crate::i18n::tr("Wi-Fi")).encode_utf16().count() as u32,
+                word.encode_utf16().count() as u32
+            )]
+        );
+        assert_eq!(
+            search("wifi", &State::default())[0].subtitle,
+            crate::i18n::tr("Checking…")
+        );
         let bt = &search("bt", &ready())[0];
-        assert_eq!(bt.title, "Bluetooth · Off");
+        assert_eq!(
+            bt.title,
+            format!("{} · {}", crate::i18n::tr("Bluetooth"), crate::i18n::tr("Off"))
+        );
         assert!(matches!(bt.action, Action::Command(Command::BluetoothPower(true))));
-        assert_eq!(titles("blu", &ready())[0], "Bluetooth · Off");
+        assert_eq!(
+            titles("blu", &ready())[0],
+            format!("{} · {}", crate::i18n::tr("Bluetooth"), crate::i18n::tr("Off"))
+        );
         assert!(titles("bl", &ready()).is_empty());
     }
 
@@ -1327,7 +1374,13 @@ mod tests {
         assert_eq!(titles("display", &state), ["Display"]);
         // The Bluetooth command already links to its settings page, so the
         // matching Settings page is not listed again.
-        assert_eq!(titles("bluetooth", &state), ["Bluetooth · Off", "Bluetooth settings"]);
+        assert_eq!(
+            titles("bluetooth", &state),
+            [
+                format!("{} · {}", crate::i18n::tr("Bluetooth"), crate::i18n::tr("Off")),
+                crate::i18n::tr("Bluetooth settings").to_string(),
+            ]
+        );
     }
 
     #[test]
@@ -1362,7 +1415,10 @@ mod tests {
         // A first letter of more than one byte is not cut in half.
         assert!(!is_window_query("é"));
         assert_eq!(search("  W CODE ", &state).len(), 1);
-        assert_eq!(titles(" WiFi ", &state)[0], "Wi-Fi · On");
+        assert_eq!(
+            titles(" WiFi ", &state)[0],
+            format!("{} · {}", crate::i18n::tr("Wi-Fi"), crate::i18n::tr("On"))
+        );
         let items = search("w code", &state);
         assert_eq!(items[0].subtitle, "Code");
         assert_eq!(items[0].icon.as_deref(), Some(r"exe:c:\apps\code.exe"));
