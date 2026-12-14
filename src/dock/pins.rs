@@ -63,10 +63,10 @@ pub fn load(path: &Path) -> Vec<Pin> {
 
 /// Saves the pins. The file is written aside first so a crash keeps the old one.
 pub fn save<'a>(path: &Path, apps: impl IntoIterator<Item = &'a Pin>) -> std::io::Result<()> {
-    let text = render(apps).ok_or_else(|| std::io::Error::other("Cannot save dock pins."))?;
+    let text = render(apps).ok_or_else(|| std::io::Error::other(crate::i18n::tr("Cannot save dock pins.")))?;
     let parent = path
         .parent()
-        .ok_or_else(|| std::io::Error::other("Cannot find the pins folder."))?;
+        .ok_or_else(|| std::io::Error::other(crate::i18n::tr("Cannot find the pins folder.")))?;
     std::fs::create_dir_all(parent)?;
     let tmp = path.with_extension("toml.tmp");
     let mut file = std::fs::File::create(&tmp)?;

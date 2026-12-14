@@ -341,13 +341,13 @@ impl Library {
             .map(|(index, spec)| {
                 // Says it is Wisp's own panel, since a Settings page often has the same title.
                 let subtitle = if spec.description.is_empty() {
-                    "Wisp panel".to_string()
+                    crate::i18n::tr("Wisp panel").to_owned()
                 } else {
-                    format!("Wisp panel · {}", spec.description)
+                    crate::i18n::fmt_ordered("Wisp panel · {}", &[&spec.description])
                 };
                 ResultItem::new(Kind::Command, spec.title.clone(), subtitle, Action::Surface(index))
                     .glyph(GLYPH)
-                    .verb("Open")
+                    .verb(crate::i18n::tr("Open"))
             })
             .collect()
     }
@@ -356,7 +356,7 @@ impl Library {
 /// The same Back control works with mouse, Enter and the surface's arrow navigation.
 pub fn back_widget() -> Widget {
     let mut widget = Widget::new(
-        "Back to Now",
+        crate::i18n::tr("Back to Now"),
         "",
         "\u{E72B}",
         Input::Link {
@@ -449,8 +449,9 @@ impl Spec {
                     }
                 };
                 if !allowed {
-                    return Err(format!(
-                        "link \"{title}\" can only open a web page, a Settings page, a file or a folder"
+                    return Err(crate::i18n::fmt(
+                        "link \"{title}\" can only open a web page, a Settings page, a file or a folder",
+                        &[("title", title)],
                     ));
                 }
             }
@@ -460,7 +461,14 @@ impl Spec {
 }
 
 fn checking(label: &str, glyph: &'static str) -> Widget {
-    Widget::new(label, "Checking…", glyph, Input::Info { value: "…".into() })
+    Widget::new(
+        label,
+        crate::i18n::tr("Checking…"),
+        glyph,
+        Input::Info {
+            value: "…".into(),
+        },
+    )
 }
 
 fn widgets(part: &Part, state: &State) -> Vec<Widget> {
@@ -469,16 +477,16 @@ fn widgets(part: &Part, state: &State) -> Vec<Widget> {
         Part::Networks | Part::Devices => Vec::new(),
         Part::Clock { city } => clock(city.as_deref()),
         Part::Battery => match state.battery {
-            None => vec![checking("Battery", BATTERY)],
+            None => vec![checking(crate::i18n::tr("Battery"), BATTERY)],
             Some(None) => Vec::new(),
             Some(Some(battery)) => {
                 let detail = match (battery.plugged_in, battery.saver) {
-                    (true, _) => "Plugged in",
-                    (false, true) => "Battery saver",
-                    (false, false) => "On battery",
+                    (true, _) => crate::i18n::tr("Plugged in"),
+                    (false, true) => crate::i18n::tr("Battery saver"),
+                    (false, false) => crate::i18n::tr("On battery"),
                 };
                 vec![Widget::new(
-                    "Battery",
+                    crate::i18n::tr("Battery"),
                     detail,
                     BATTERY,
                     Input::Info {
@@ -488,16 +496,16 @@ fn widgets(part: &Part, state: &State) -> Vec<Widget> {
             }
         },
         Part::Wifi => match &state.wifi {
-            None => vec![checking("Wi-Fi", glyph::WIFI)],
+            None => vec![checking(crate::i18n::tr("Wi-Fi"), glyph::WIFI)],
             Some(None) => Vec::new(),
             Some(Some(wifi)) => {
                 let detail = match (&wifi.network, wifi.on) {
                     (Some(network), _) => network.clone(),
-                    (None, true) => "Not connected".into(),
-                    (None, false) => "Off".into(),
+                    (None, true) => crate::i18n::tr("Not connected").into(),
+                    (None, false) => crate::i18n::tr("Off").into(),
                 };
                 vec![Widget::new(
-                    "Wi-Fi",
+                    crate::i18n::tr("Wi-Fi"),
                     detail,
                     glyph::WIFI,
                     Input::Link {
@@ -507,17 +515,20 @@ fn widgets(part: &Part, state: &State) -> Vec<Widget> {
             }
         },
         Part::Bluetooth => match &state.bluetooth {
-            None => vec![checking("Bluetooth", glyph::BLUETOOTH)],
+            None => vec![checking(crate::i18n::tr("Bluetooth"), glyph::BLUETOOTH)],
             Some(None) => Vec::new(),
             Some(Some(bluetooth)) => {
                 let detail = match bluetooth.connected.as_slice() {
-                    _ if !bluetooth.on => "Off".to_string(),
-                    [] => "No devices connected".into(),
+                    _ if !bluetooth.on => crate::i18n::tr("Off").to_string(),
+                    [] => crate::i18n::tr("No devices connected").into(),
                     [one] => one.clone(),
-                    [first, rest @ ..] => format!("{first} and {} more", rest.len()),
+                    [first, rest @ ..] => crate::i18n::fmt(
+                        "{first} and {more} more",
+                        &[("first", first), ("more", &rest.len())],
+                    ),
                 };
                 vec![Widget::new(
-                    "Bluetooth",
+                    crate::i18n::tr("Bluetooth"),
                     detail,
                     glyph::BLUETOOTH,
                     Input::Link {
@@ -532,16 +543,16 @@ fn widgets(part: &Part, state: &State) -> Vec<Widget> {
                     "{} · {}",
                     audio.device,
                     if audio.muted {
-                        "Muted".into()
+                        crate::i18n::tr("Muted").into()
                     } else {
                         format!("{}%", audio.volume)
                     }
                 ),
-                Some(None) => "No output device".into(),
-                None => "Checking…".into(),
+                Some(None) => crate::i18n::tr("No output device").into(),
+                None => crate::i18n::tr("Checking…").into(),
             };
             vec![Widget::new(
-                "Sound",
+                crate::i18n::tr("Sound"),
                 detail,
                 glyph::VOLUME,
                 Input::Link {
@@ -550,10 +561,10 @@ fn widgets(part: &Part, state: &State) -> Vec<Widget> {
             )]
         }
         Part::Volume => match &state.audio {
-            None => vec![checking("Volume", glyph::VOLUME)],
+            None => vec![checking(crate::i18n::tr("Volume"), glyph::VOLUME)],
             Some(None) => Vec::new(),
             Some(Some(audio)) => vec![Widget::new(
-                "Volume",
+                crate::i18n::tr("Volume"),
                 audio.device.clone(),
                 if audio.muted { glyph::MUTED } else { glyph::VOLUME },
                 Input::Slider {
@@ -564,10 +575,10 @@ fn widgets(part: &Part, state: &State) -> Vec<Widget> {
             )],
         },
         Part::Brightness => match state.brightness {
-            None => vec![checking("Brightness", glyph::BRIGHTNESS)],
+            None => vec![checking(crate::i18n::tr("Brightness"), glyph::BRIGHTNESS)],
             Some(None) => Vec::new(),
             Some(Some(level)) => vec![Widget::new(
-                "Brightness",
+                crate::i18n::tr("Brightness"),
                 "",
                 glyph::BRIGHTNESS,
                 Input::Slider {
@@ -583,7 +594,7 @@ fn widgets(part: &Part, state: &State) -> Vec<Widget> {
             }
             let selected = state.outputs.iter().position(|o| o.default).unwrap_or(0);
             vec![Widget::new(
-                "Output",
+                crate::i18n::tr("Output"),
                 "",
                 glyph::SPEAKER,
                 Input::Choice {
@@ -637,7 +648,7 @@ fn clock(city: Option<&str>) -> Vec<Widget> {
     let Some(city) = city else {
         let now = time::local();
         return vec![Widget::new(
-            "Local time",
+            crate::i18n::tr("Local time"),
             now.short_date(),
             glyph::CLOCK,
             Input::Info { value: now.time() },
@@ -646,7 +657,7 @@ fn clock(city: Option<&str>) -> Vec<Widget> {
     let Some((zone, name)) = time::find(city).into_iter().next() else {
         return vec![Widget::new(
             city,
-            "Unknown city",
+            crate::i18n::tr("Unknown city"),
             glyph::CLOCK,
             Input::Info { value: "?".into() },
         )];
@@ -857,7 +868,14 @@ mod tests {
         let widgets = resolve(&spec, &state(), "");
         let labels: Vec<_> = widgets.iter().map(|w| w.label.as_str()).collect();
         // Nothing plays, so media has no widget.
-        assert_eq!(labels, ["Volume", "Spotify", "Battery"]);
+        assert_eq!(
+            labels,
+            [
+                crate::i18n::tr("Volume"),
+                "Spotify",
+                crate::i18n::tr("Battery")
+            ]
+        );
         assert_eq!(widgets[1].icon.as_deref(), Some(r"exe:c:\apps\spotify.exe"));
         assert_eq!(
             widgets[1].input,

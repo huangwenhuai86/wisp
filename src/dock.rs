@@ -374,7 +374,7 @@ impl Launch {
                 // Some apps, such as most Store apps, cannot run elevated.
                 crate::tray::notify(
                     owner,
-                    &format!("Could not run {} as administrator", app.name),
+                    &crate::i18n::fmt_ordered("Could not run {} as administrator", &[&app.name]),
                     &error.message(),
                     true,
                 );
@@ -2186,7 +2186,7 @@ impl State {
                     self.scroll_to_attention = true;
                 }
                 let name = if window.title.trim().is_empty() {
-                    "User Account Control".into()
+                    crate::i18n::tr("User Account Control").to_owned()
                 } else {
                     window.title.clone()
                 };

@@ -96,13 +96,15 @@ impl AppMenu {
                     && let Err(error) = ending.end()
                 {
                     let hint = if error.denied {
-                        " It may be running as another user or protected by Windows. Task Manager can end it."
+                        crate::i18n::tr(
+                            " It may be running as another user or protected by Windows. Task Manager can end it.",
+                        )
                     } else {
                         ""
                     };
                     crate::tray::notify(
                         owner,
-                        &format!("Could not end {}", app.name),
+                        &crate::i18n::fmt_ordered("Could not end {}", &[&app.name]),
                         &format!("{}{hint}", error.message),
                         true,
                     );
@@ -129,8 +131,8 @@ pub(super) fn chevron_track(hwnd: HWND, owner: HWND) {
         let Ok(menu) = CreatePopupMenu() else {
             return;
         };
-        let _ = AppendMenuW(menu, MF_STRING, 1, w!("Show taskbar"));
-        let _ = AppendMenuW(menu, MF_STRING, 2, w!("Taskbar settings"));
+        let _ = AppendMenuW(menu, MF_STRING, 1, &HSTRING::from(crate::i18n::tr("Show taskbar")));
+        let _ = AppendMenuW(menu, MF_STRING, 2, &HSTRING::from(crate::i18n::tr("Taskbar settings")));
         let point = cursor_pos().unwrap_or_default();
         let _ = SetForegroundWindow(hwnd);
         let command = TrackPopupMenu(
@@ -280,37 +282,62 @@ impl State {
                     return None;
                 }
                 let pin = if pinned {
-                    w!("Unpin from dock")
+                    HSTRING::from(crate::i18n::tr("Unpin from dock"))
                 } else {
-                    w!("Pin to dock")
+                    HSTRING::from(crate::i18n::tr("Pin to dock"))
                 };
-                let _ = AppendMenuW(menu, MF_STRING, MENU_PIN, pin);
+                let _ = AppendMenuW(menu, MF_STRING, MENU_PIN, &pin);
                 if can_minimize {
                     let minimize = if windows.len() > 1 {
-                        w!("Minimize all windows")
+                        HSTRING::from(crate::i18n::tr("Minimize all windows"))
                     } else {
-                        w!("Minimize window")
+                        HSTRING::from(crate::i18n::tr("Minimize window"))
                     };
-                    let _ = AppendMenuW(menu, MF_STRING, MENU_MINIMIZE, minimize);
+                    let _ = AppendMenuW(menu, MF_STRING, MENU_MINIMIZE, &minimize);
                 }
                 if !windows.is_empty() {
                     let close = if windows.len() > 1 {
-                        w!("Close all windows")
+                        HSTRING::from(crate::i18n::tr("Close all windows"))
                     } else {
-                        w!("Close window")
+                        HSTRING::from(crate::i18n::tr("Close window"))
                     };
-                    let _ = AppendMenuW(menu, MF_STRING, MENU_CLOSE, close);
+                    let _ = AppendMenuW(menu, MF_STRING, MENU_CLOSE, &close);
                 }
                 if ending.is_some() {
-                    let _ = AppendMenuW(menu, MF_STRING, MENU_END_TASK, w!("End task"));
+                    let _ = AppendMenuW(
+                        menu,
+                        MF_STRING,
+                        MENU_END_TASK,
+                        &HSTRING::from(crate::i18n::tr("End task")),
+                    );
                 }
-                let _ = AppendMenuW(submenu, MF_STRING, MENU_NEW_WINDOW, w!("New window"));
+                let _ = AppendMenuW(
+                    submenu,
+                    MF_STRING,
+                    MENU_NEW_WINDOW,
+                    &HSTRING::from(crate::i18n::tr("New window")),
+                );
                 if elevatable {
-                    let _ = AppendMenuW(submenu, MF_STRING, MENU_ADMIN, w!("Run as administrator"));
+                    let _ = AppendMenuW(
+                        submenu,
+                        MF_STRING,
+                        MENU_ADMIN,
+                        &HSTRING::from(crate::i18n::tr("Run as administrator")),
+                    );
                 }
                 if location.is_some() {
-                    let _ = AppendMenuW(submenu, MF_STRING, MENU_LOCATION, w!("Open file location"));
-                    let _ = AppendMenuW(submenu, MF_STRING, MENU_PROPERTIES, w!("Properties"));
+                    let _ = AppendMenuW(
+                        submenu,
+                        MF_STRING,
+                        MENU_LOCATION,
+                        &HSTRING::from(crate::i18n::tr("Open file location")),
+                    );
+                    let _ = AppendMenuW(
+                        submenu,
+                        MF_STRING,
+                        MENU_PROPERTIES,
+                        &HSTRING::from(crate::i18n::tr("Properties")),
+                    );
                 }
                 let new_window = self.launch(&app, false);
                 let admin = self.launch(&app, true);

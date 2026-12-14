@@ -215,7 +215,7 @@ fn is_six_ghz(khz: u32) -> bool {
 }
 
 pub fn set_power(on: bool) -> Result<(), String> {
-    radio::set(RadioKind::WiFi, "Wi-Fi", on)
+    radio::set(RadioKind::WiFi, crate::i18n::tr("Wi-Fi"), on)
 }
 
 /// Scans nearby networks, or shows only the current network without Location access.

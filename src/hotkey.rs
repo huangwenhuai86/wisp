@@ -19,13 +19,18 @@ pub fn parse(spec: &str) -> Result<Hotkey, String> {
             "win" | "super" | "meta" => modifiers |= MOD_WIN,
             key => {
                 if vk.is_some() {
-                    return Err(format!("shortcut \"{spec}\" has more than one non-modifier key"));
+                    return Err(crate::i18n::fmt(
+                        "shortcut \"{spec}\" has more than one non-modifier key",
+                        &[("spec", &spec)],
+                    ));
                 }
-                vk = Some(key_code(key).ok_or_else(|| format!("unknown key \"{part}\" in shortcut \"{spec}\""))?);
+                vk = Some(key_code(key).ok_or_else(|| {
+                    crate::i18n::fmt("unknown key \"{part}\" in shortcut \"{spec}\"", &[("part", &part), ("spec", &spec)])
+                })?);
             }
         }
     }
-    let vk = vk.ok_or_else(|| format!("shortcut \"{spec}\" has no non-modifier key"))?;
+    let vk = vk.ok_or_else(|| crate::i18n::fmt("shortcut \"{spec}\" has no non-modifier key", &[("spec", &spec)]))?;
     Ok(Hotkey { modifiers, vk })
 }
 

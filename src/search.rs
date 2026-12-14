@@ -46,24 +46,24 @@ impl Kind {
     /// The title above the results of `section`.
     pub fn section_title(section: u8) -> &'static str {
         match section {
-            1 => "Apps",
-            2 => "Commands",
-            3 => "Files and folders",
-            4 => "Calculator",
-            5 => "Links",
-            6 => "Run",
-            _ => "Web",
+            1 => crate::i18n::tr("Apps"),
+            2 => crate::i18n::tr("Commands"),
+            3 => crate::i18n::tr("Files and folders"),
+            4 => crate::i18n::tr("Calculator"),
+            5 => crate::i18n::tr("Links"),
+            6 => crate::i18n::tr("Run"),
+            _ => crate::i18n::tr("Web"),
         }
     }
 
     /// Enter action shown beside the selected result.
     pub fn verb(self) -> &'static str {
         match self {
-            Kind::App | Kind::File | Kind::Folder | Kind::Url => "Open",
-            Kind::Calc => "Copy",
-            Kind::Shell => "Run",
-            Kind::Web => "Search",
-            Kind::Command => "Run",
+            Kind::App | Kind::File | Kind::Folder | Kind::Url => crate::i18n::tr("Open"),
+            Kind::Calc => crate::i18n::tr("Copy"),
+            Kind::Shell => crate::i18n::tr("Run"),
+            Kind::Web => crate::i18n::tr("Search"),
+            Kind::Command => crate::i18n::tr("Run"),
         }
     }
 }
@@ -110,9 +110,9 @@ impl Drill {
     /// The list's name, shown before the query while it is open.
     pub fn title(self) -> &'static str {
         match self {
-            Drill::WifiNetworks => "Networks",
-            Drill::BluetoothDevices => "Devices",
-            Drill::AudioOutputs => "Output devices",
+            Drill::WifiNetworks => crate::i18n::tr("Networks"),
+            Drill::BluetoothDevices => crate::i18n::tr("Devices"),
+            Drill::AudioOutputs => crate::i18n::tr("Output devices"),
         }
     }
 
@@ -189,43 +189,71 @@ impl ResultItem {
         let item = |title: &str, action: Action| ResultItem::new(self.kind, title, self.title.clone(), action);
         match &self.action {
             Action::Launch { id, path, .. } => {
-                actions.push(item("Open", self.action.clone()).glyph("\u{E8A7}").verb("Open"));
+                actions.push(
+                    item(crate::i18n::tr("Open"), self.action.clone())
+                        .glyph("\u{E8A7}")
+                        .verb(crate::i18n::tr("Open")),
+                );
                 let admin = Action::Launch {
                     id: id.clone(),
                     path: path.clone(),
                     admin: true,
                 };
-                actions.push(item("Run as administrator", admin).glyph("\u{E7EF}").verb("Run"));
+                actions.push(
+                    item(crate::i18n::tr("Run as administrator"), admin)
+                        .glyph("\u{E7EF}")
+                        .verb(crate::i18n::tr("Run")),
+                );
             }
             Action::Shell { command, .. } if !command.is_empty() => {
-                actions.push(item("Run", self.action.clone()).glyph("\u{E756}").verb("Run"));
+                actions.push(
+                    item(crate::i18n::tr("Run"), self.action.clone())
+                        .glyph("\u{E756}")
+                        .verb(crate::i18n::tr("Run")),
+                );
                 let admin = Action::Shell {
                     command: command.clone(),
                     admin: true,
                 };
-                actions.push(item("Run as administrator", admin).glyph("\u{E7EF}").verb("Run"));
+                actions.push(
+                    item(crate::i18n::tr("Run as administrator"), admin)
+                        .glyph("\u{E7EF}")
+                        .verb(crate::i18n::tr("Run")),
+                );
             }
             Action::Command(Command::FocusWindow(hwnd)) => {
-                actions.push(item("Switch to", self.action.clone()).glyph("\u{E8A7}").verb("Switch"));
+                actions.push(
+                    item(crate::i18n::tr("Switch to"), self.action.clone())
+                        .glyph("\u{E8A7}")
+                        .verb(crate::i18n::tr("Switch")),
+                );
                 let close = Action::Command(Command::CloseWindow(*hwnd));
                 actions.push(
-                    item("Close window", close)
+                    item(crate::i18n::tr("Close window"), close)
                         .glyph(crate::commands::glyph::CLOSE)
-                        .verb("Close"),
+                        .verb(crate::i18n::tr("Close")),
                 );
             }
             Action::Open(_) if self.path().is_some() => {
-                actions.push(item("Open", self.action.clone()).glyph("\u{E8A7}").verb("Open"));
+                actions.push(
+                    item(crate::i18n::tr("Open"), self.action.clone())
+                        .glyph("\u{E8A7}")
+                        .verb(crate::i18n::tr("Open")),
+                );
             }
             _ => {}
         }
         if let Some(path) = self.path() {
             let reveal = Action::Reveal(path.into());
-            actions.push(item("Open file location", reveal).glyph("\u{E838}").verb("Open"));
             actions.push(
-                item("Copy path", Action::Copy(path.into()))
+                item(crate::i18n::tr("Open file location"), reveal)
+                    .glyph("\u{E838}")
+                    .verb(crate::i18n::tr("Open")),
+            );
+            actions.push(
+                item(crate::i18n::tr("Copy path"), Action::Copy(path.into()))
                     .glyph("\u{E8C8}")
-                    .verb("Copy"),
+                    .verb(crate::i18n::tr("Copy")),
             );
         }
         actions
@@ -239,7 +267,11 @@ impl ResultItem {
         Some(
             ResultItem::new(
                 Kind::App,
-                if pinned { "Unpin from dock" } else { "Pin to dock" },
+                if pinned {
+                    crate::i18n::tr("Unpin from dock")
+                } else {
+                    crate::i18n::tr("Pin to dock")
+                },
                 self.title.clone(),
                 Action::DockPin {
                     id: id.clone(),
@@ -249,7 +281,11 @@ impl ResultItem {
                 },
             )
             .glyph("\u{E718}")
-            .verb(if pinned { "Unpin" } else { "Pin" }),
+            .verb(if pinned {
+                crate::i18n::tr("Unpin")
+            } else {
+                crate::i18n::tr("Pin")
+            }),
         )
     }
 
@@ -375,11 +411,11 @@ impl Searcher {
             results.push(ResultItem::new(
                 Kind::Shell,
                 if command.is_empty() {
-                    "Type a command to run"
+                    crate::i18n::tr("Type a command to run")
                 } else {
                     command
                 },
-                "Command Prompt · Tab to run as administrator",
+                crate::i18n::tr("Command Prompt · Tab to run as administrator"),
                 Action::Shell {
                     command: command.into(),
                     admin: false,
@@ -393,7 +429,7 @@ impl Searcher {
             results.push(ResultItem::new(
                 Kind::Calc,
                 text.clone(),
-                format!("{query} · Enter to copy"),
+                crate::i18n::fmt("{query} · Enter to copy", &[("query", &query)]),
                 Action::Copy(text),
             ));
         }
@@ -402,7 +438,7 @@ impl Searcher {
             results.push(ResultItem::new(
                 Kind::Url,
                 url.clone(),
-                "Open in browser",
+                crate::i18n::tr("Open in browser"),
                 Action::Open(url),
             ));
         }
@@ -448,8 +484,11 @@ impl Searcher {
 
         results.push(ResultItem::new(
             Kind::Web,
-            format!("Search the web for \u{201C}{query}\u{201D}"),
-            host(&config.search_url).unwrap_or("Web search"),
+            crate::i18n::fmt(
+                "Search the web for \u{201C}{query}\u{201D}",
+                &[("query", &query)],
+            ),
+            host(&config.search_url).unwrap_or(crate::i18n::tr("Web search")),
             Action::Open(config.search_url.replace("{query}", &url_encode(query))),
         ));
         results
@@ -464,7 +503,7 @@ fn app_result(app: &AppEntry, highlights: Vec<(u32, u32)>) -> ResultItem {
         app.path
             .as_deref()
             .or(app.location.as_deref())
-            .map_or_else(|| "App".into(), app_place),
+            .map_or_else(|| crate::i18n::tr("App").into(), app_place),
         Action::Launch {
             id: app.id.clone(),
             path: app.path.clone(),
@@ -843,7 +882,10 @@ mod dock_action_tests {
                 ..
             }
         ));
-        assert_eq!(app.dock_action(true).unwrap().title, "Unpin from dock");
+        assert_eq!(
+            app.dock_action(true).unwrap().title,
+            crate::i18n::tr("Unpin from dock")
+        );
         assert!(
             ResultItem::new(Kind::File, "File", "", Action::Open("file".into()))
                 .dock_action(false)

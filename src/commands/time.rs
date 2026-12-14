@@ -65,43 +65,53 @@ impl Clock {
         format!("{:02}:{:02}", self.hour, self.minute)
     }
 
-    /// "Thursday 29 Oct".
+    /// "Thursday 29 Oct", or "10月29日 星期四" in Chinese.
     pub fn short_date(&self) -> String {
-        format!(
-            "{} {} {}",
-            WEEKDAYS[self.weekday as usize % 7],
-            self.day,
-            &MONTHS[(self.month as usize).clamp(1, 12) - 1][..3]
-        )
+        let weekday = crate::i18n::tr(WEEKDAYS[self.weekday as usize % 7]);
+        if crate::i18n::is_chinese() {
+            format!("{}月{}日 {}", self.month, self.day, weekday)
+        } else {
+            format!(
+                "{} {} {}",
+                weekday,
+                self.day,
+                &MONTHS[(self.month as usize).clamp(1, 12) - 1][..3]
+            )
+        }
     }
 
-    /// "Thursday, 29 October 2026".
+    /// "Thursday, 29 October 2026", or "2026年10月29日 星期四" in Chinese.
     pub fn long_date(&self) -> String {
-        format!(
-            "{}, {} {} {}",
-            WEEKDAYS[self.weekday as usize % 7],
-            self.day,
-            MONTHS[(self.month as usize).clamp(1, 12) - 1],
-            self.year
-        )
+        let weekday = crate::i18n::tr(WEEKDAYS[self.weekday as usize % 7]);
+        if crate::i18n::is_chinese() {
+            format!("{}年{}月{}日 {}", self.year, self.month, self.day, weekday)
+        } else {
+            format!(
+                "{}, {} {} {}",
+                weekday,
+                self.day,
+                MONTHS[(self.month as usize).clamp(1, 12) - 1],
+                self.year
+            )
+        }
     }
 
     /// "3 h 30 min ahead of you", "1 h behind you", "Same time as you".
     pub fn difference(&self) -> String {
         if self.ahead == 0 {
-            return "Same time as you".into();
+            return crate::i18n::tr("Same time as you").into();
         }
         let minutes = self.ahead.unsigned_abs();
         let (h, m) = (minutes / 60, minutes % 60);
         let amount = match (h, m) {
-            (0, m) => format!("{m} min"),
-            (h, 0) => format!("{h} h"),
-            (h, m) => format!("{h} h {m} min"),
+            (0, m) => crate::i18n::fmt("{m} min", &[("m", &m.to_string())]),
+            (h, 0) => crate::i18n::fmt("{h} h", &[("h", &h.to_string())]),
+            (h, m) => crate::i18n::fmt("{h} h {m} min", &[("h", &h.to_string()), ("m", &m.to_string())]),
         };
         if self.ahead > 0 {
-            format!("{amount} ahead of you")
+            crate::i18n::fmt("{amount} ahead of you", &[("amount", &amount)])
         } else {
-            format!("{amount} behind you")
+            crate::i18n::fmt("{amount} behind you", &[("amount", &amount)])
         }
     }
 }
@@ -253,13 +263,31 @@ mod tests {
     fn describes_the_difference_across_midnight() {
         let local = at(2026, 10, 28, 22, 44);
         let tokyo = clock(at(2026, 10, 29, 2, 14), &local);
-        assert_eq!(tokyo.difference(), "3 h 30 min ahead of you");
+        assert_eq!(tokyo.difference(), ahead(3, 30));
         assert_eq!(tokyo.time(), "02:14");
         let london = clock(at(2026, 10, 28, 17, 14), &local);
-        assert_eq!(london.difference(), "5 h 30 min behind you");
-        assert_eq!(clock(local, &local).difference(), "Same time as you");
+        assert_eq!(london.difference(), behind(5, 30));
+        assert_eq!(clock(local, &local).difference(), crate::i18n::tr("Same time as you"));
         let year_end = clock(at(2027, 1, 1, 0, 0), &at(2026, 12, 31, 23, 0));
-        assert_eq!(year_end.difference(), "1 h ahead of you");
+        assert_eq!(year_end.difference(), ahead(1, 0));
+    }
+
+    /// The same composition `difference` uses, so the assertions hold in
+    /// every interface language.
+    fn amount(h: u64, m: u64) -> String {
+        match (h, m) {
+            (0, m) => crate::i18n::fmt("{m} min", &[("m", &m.to_string())]),
+            (h, 0) => crate::i18n::fmt("{h} h", &[("h", &h.to_string())]),
+            (h, m) => crate::i18n::fmt("{h} h {m} min", &[("h", &h.to_string()), ("m", &m.to_string())]),
+        }
+    }
+
+    fn ahead(h: u64, m: u64) -> String {
+        crate::i18n::fmt("{amount} ahead of you", &[("amount", &amount(h, m))])
+    }
+
+    fn behind(h: u64, m: u64) -> String {
+        crate::i18n::fmt("{amount} behind you", &[("amount", &amount(h, m))])
     }
 
     #[test]

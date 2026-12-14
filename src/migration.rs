@@ -69,7 +69,9 @@ pub fn dispatch(args: &[String]) -> Result<bool, String> {
     {
         return Ok(false);
     }
-    let dir = exe.parent().ok_or("Cannot find the Wisp folder.")?;
+    let dir = exe
+        .parent()
+        .ok_or_else(|| crate::i18n::tr("Cannot find the Wisp folder.").to_owned())?;
     unsafe {
         if let Ok(hwnd) = FindWindowW(crate::channel::LAUNCHER_CLASS, None)
             && same_install_window(hwnd, dir)
@@ -94,6 +96,8 @@ pub fn dispatch(args: &[String]) -> Result<bool, String> {
     } else if let Some(page) = args.iter().position(|a| a == "--page").and_then(|i| args.get(i + 1)) {
         command.args(["--page", page]);
     }
-    command.spawn().map_err(|e| format!("Cannot open Wisp Settings: {e}"))?;
+    command
+        .spawn()
+        .map_err(|e| crate::i18n::fmt("Cannot open Wisp Settings: {e}", &[("e", &e)]))?;
     Ok(true)
 }

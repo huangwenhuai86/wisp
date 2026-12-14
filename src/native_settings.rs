@@ -221,9 +221,15 @@ fn open_path(page: usize, path: PathBuf, preview: bool) -> Result<()> {
         let width = bounds.right - bounds.left;
         let height = bounds.bottom - bounds.top;
         let title = windows::core::HSTRING::from(if page == 4 {
-            crate::i18n::fmt_ordered(crate::i18n::tr("Welcome to {name}"), &[&crate::channel::NAME])
+            crate::i18n::fmt(
+                crate::i18n::tr("Welcome to {name}"),
+                &[("name", &crate::channel::NAME)],
+            )
         } else {
-            crate::i18n::fmt_ordered(crate::i18n::tr("{name} Settings"), &[&crate::channel::NAME])
+            crate::i18n::fmt(
+                crate::i18n::tr("{name} Settings"),
+                &[("name", &crate::channel::NAME)],
+            )
         });
         let hwnd = CreateWindowExW(
             WINDOW_EX_STYLE::default(),

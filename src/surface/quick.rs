@@ -45,14 +45,18 @@ pub fn widgets(state: &State) -> Vec<Widget> {
             Slot::Battery,
             "battery",
             Widget::new(
-                "Battery",
+                crate::i18n::tr("Battery"),
                 "",
                 super::BATTERY,
                 Input::Info {
                     value: format!(
                         "{}%{}",
                         battery.percent,
-                        if battery.plugged_in { " · charging" } else { "" }
+                        if battery.plugged_in {
+                            crate::i18n::tr(" · charging")
+                        } else {
+                            ""
+                        }
                     ),
                 },
             ),
@@ -77,7 +81,7 @@ pub fn widgets(state: &State) -> Vec<Widget> {
                 state.bluetooth_version.unwrap_or_default().to_string()
             };
             if on == Some(false) {
-                body.detail = "Off".into();
+                body.detail = crate::i18n::tr("Off").into();
             }
             if let Some(on) = on {
                 body.input = Input::Toggle {
@@ -89,8 +93,8 @@ pub fn widgets(state: &State) -> Vec<Widget> {
                     },
                 };
             }
-            if body.detail == "No devices connected" {
-                body.detail = "Not connected".into();
+            if body.detail == crate::i18n::tr("No devices connected") {
+                body.detail = crate::i18n::tr("Not connected").into();
             }
             out.push(tile(
                 Slot::Radio(row),
@@ -100,13 +104,24 @@ pub fn widgets(state: &State) -> Vec<Widget> {
             out.push(tile(
                 Slot::RadioList(row),
                 if row == 0 { "networks" } else { "devices" },
-                command("More", "\u{E76C}", Command::RadioView(row == 0)),
+                command(
+                    crate::i18n::tr("More"),
+                    "\u{E76C}",
+                    Command::RadioView(row == 0),
+                ),
             ));
         }
     }
     let media = match &state.media {
         Some(Some(playing)) => super::media_widget(playing),
-        _ => Widget::new("Nothing playing", "", glyph::PLAY, Input::Info { value: String::new() }),
+        _ => Widget::new(
+            crate::i18n::tr("Nothing playing"),
+            "",
+            glyph::PLAY,
+            Input::Info {
+                value: String::new(),
+            },
+        ),
     };
     out.push(tile(Slot::Media, "media", media));
     let saver = state
@@ -116,26 +131,32 @@ pub fn widgets(state: &State) -> Vec<Widget> {
     for (col, label, icon, on, cmd) in [
         (
             0,
-            "Night light",
+            crate::i18n::tr("Night light"),
             "\u{F08C}",
             state.night_light.unwrap_or(false),
             Command::NightLight(!state.night_light.unwrap_or(false)),
         ),
         (
             1,
-            "Dark mode",
+            crate::i18n::tr("Dark mode"),
             "\u{E790}",
             state.color_modes.is_some_and(|v| !v[0]),
             Command::LightMode(state.color_modes.is_some_and(|v| !v[0])),
         ),
         (
             2,
-            "Mute",
+            crate::i18n::tr("Mute"),
             glyph::MUTED,
             state.audio.as_ref().and_then(|v| v.as_ref()).is_some_and(|v| v.muted),
             Command::Mute(!state.audio.as_ref().and_then(|v| v.as_ref()).is_some_and(|v| v.muted)),
         ),
-        (3, "Power saver", glyph::POWER_SAVER, saver, Command::PowerSaver(!saver)),
+        (
+            3,
+            crate::i18n::tr("Power saver"),
+            glyph::POWER_SAVER,
+            saver,
+            Command::PowerSaver(!saver),
+        ),
     ] {
         let mut body = Widget::new(label, "", icon, Input::Toggle { on, command: cmd });
         if col == 3 {
@@ -145,9 +166,9 @@ pub fn widgets(state: &State) -> Vec<Widget> {
             if plugged_in != Some(false) {
                 body.input = Input::Disabled;
                 body.detail = if plugged_in == Some(true) {
-                    "Plugged in"
+                    crate::i18n::tr("Plugged in")
                 } else {
-                    "Unavailable"
+                    crate::i18n::tr("Unavailable")
                 }
                 .into();
             }
@@ -167,7 +188,7 @@ pub fn widgets(state: &State) -> Vec<Widget> {
         .audio
         .as_ref()
         .and_then(|v| v.as_ref())
-        .map_or("No output", |v| v.device.as_str());
+        .map_or(crate::i18n::tr("No output"), |v| v.device.as_str());
     out.push(tile(
         Slot::Output,
         "output",
@@ -181,11 +202,36 @@ pub fn widgets(state: &State) -> Vec<Widget> {
         ),
     ));
     for (col, label, icon, cmd) in [
-        (0, "Lock", glyph::LOCK, Command::Power(Power::Lock)),
-        (1, "Sleep", "\u{E708}", Command::Power(Power::Sleep)),
-        (2, "Restart", "\u{E72C}", Command::Power(Power::Restart)),
-        (3, "Shut down", "\u{E7E8}", Command::Power(Power::ShutDown)),
-        (4, "Wisp Settings", glyph::SETTINGS, Command::WispSettings),
+        (
+            0,
+            crate::i18n::tr("Lock"),
+            glyph::LOCK,
+            Command::Power(Power::Lock),
+        ),
+        (
+            1,
+            crate::i18n::tr("Sleep"),
+            "\u{E708}",
+            Command::Power(Power::Sleep),
+        ),
+        (
+            2,
+            crate::i18n::tr("Restart"),
+            "\u{E72C}",
+            Command::Power(Power::Restart),
+        ),
+        (
+            3,
+            crate::i18n::tr("Shut down"),
+            "\u{E7E8}",
+            Command::Power(Power::ShutDown),
+        ),
+        (
+            4,
+            crate::i18n::tr("Wisp Settings"),
+            glyph::SETTINGS,
+            Command::WispSettings,
+        ),
     ] {
         out.push(tile(Slot::Footer(col), label, command(label, icon, cmd)));
     }
@@ -388,7 +434,10 @@ mod tests {
         let wifi = &tiles[index(&tiles, Slot::Radio(0))];
         let bluetooth = &tiles[index(&tiles, Slot::Radio(1))];
         assert_eq!((wifi.label.as_str(), wifi.tag.as_str()), ("Wi-Fi", "6E"));
-        assert_eq!((bluetooth.label.as_str(), bluetooth.tag.as_str()), ("Bluetooth", "5.4"));
+        assert_eq!(
+            (bluetooth.label.as_str(), bluetooth.tag.as_str()),
+            (crate::i18n::tr("Bluetooth"), "5.4")
+        );
     }
     #[test]
     fn saver_tile_tracks_supply_changes_and_batteryless_pcs() {
@@ -411,11 +460,11 @@ mod tests {
                     state.power_saver = Some(on);
                     let widgets = widgets(&state);
                     let tile = &widgets[index(&widgets, Slot::Small(3))];
-                    assert_eq!(tile.label, "Power saver");
+                    assert_eq!(tile.label, crate::i18n::tr("Power saver"));
                     assert_eq!(tile.stops(), 1); // Focusable, including when unavailable.
                     if plugged_in {
                         assert_eq!(tile.input, Input::Disabled);
-                        assert_eq!(tile.detail, "Plugged in");
+                        assert_eq!(tile.detail, crate::i18n::tr("Plugged in"));
                         // Enter and click both go through activate.
                         assert_eq!(tile.activate(0), None);
                     } else {
@@ -436,7 +485,7 @@ mod tests {
         let tiles = widgets(&state);
         let tile = &tiles[index(&tiles, Slot::Small(3))];
         assert_eq!(tile.input, Input::Disabled);
-        assert_eq!(tile.detail, "Unavailable");
+        assert_eq!(tile.detail, crate::i18n::tr("Unavailable"));
         assert_eq!(tile.activate(0), None);
         for plugged_in in [true, false] {
             state.battery = Some(Some(crate::commands::battery::State {

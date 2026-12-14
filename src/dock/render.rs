@@ -1682,7 +1682,7 @@ fn draw_status(target: &mut Target, formats: &Formats, frame: &Frame) -> Result<
                                     brush.SetColor(color);
                                     text(rt, brush, &formats.glyph, cells[i].0, upper);
                                     let percent = Short::new(format_args!("{percent}%"));
-                                    let value = if muted { "Muted" } else { percent.as_str() };
+                                    let value = if muted { crate::i18n::tr("Muted") } else { percent.as_str() };
                                     text(rt, brush, &formats.value, value, lower);
                                 } else {
                                     brush.SetColor(color);
@@ -1801,7 +1801,7 @@ fn draw_status(target: &mut Target, formats: &Formats, frame: &Frame) -> Result<
                         text(rt, brush, &formats.time, time, upper);
                         brush.SetColor(&p.subtext);
                         let date = if focus.is_some() {
-                            "Time's up"
+                            crate::i18n::tr("Time's up")
                         } else {
                             status.date.as_str()
                         };

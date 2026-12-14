@@ -71,7 +71,10 @@ fn main() {
         return;
     }
     if let Err(e) = app::run() {
-        util::error_box(&format!("Wisp could not start:\n{}", e.message()));
+        util::error_box(&crate::i18n::fmt_ordered(
+            crate::i18n::tr("Wisp could not start:\n{}"),
+            &[&e.message()],
+        ));
     }
     update::finish_restart();
 }

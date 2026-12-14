@@ -59,8 +59,11 @@ thread_local! {
 pub fn notify_update(hwnd: HWND, version: &str) -> bool {
     let accepted = show_balloon(
         hwnd,
-        "Wisp update",
-        &format!("Wisp {version} is available. Click to see what's new and update."),
+        crate::i18n::tr("Wisp update"),
+        &crate::i18n::fmt(
+            "Wisp {version} is available. Click to see what's new and update.",
+            &[("version", &version)],
+        ),
         false,
     );
     UPDATE_BALLOON.set(accepted);
@@ -98,18 +101,23 @@ pub fn show_menu(hwnd: HWND, hotkey: &str, autostart: bool) -> u32 {
         let item = |flags: MENU_ITEM_FLAGS, id: u32, text: &str| {
             let _ = AppendMenuW(menu, flags, id as usize, &HSTRING::from(text));
         };
-        item(MF_STRING, CMD_OPEN, &format!("Open {}\t{hotkey}", crate::channel::NAME));
+        // Mixed placeholders: fmt_ordered fills the app name, fmt the hotkey.
+        let open = crate::i18n::fmt(
+            &crate::i18n::fmt_ordered(crate::i18n::tr("Open {}\t{hotkey}"), &[&crate::channel::NAME]),
+            &[("hotkey", &hotkey)],
+        );
+        item(MF_STRING, CMD_OPEN, &open);
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
-        item(MF_STRING, CMD_RESCAN, "Rescan apps");
-        item(MF_STRING, CMD_SETTINGS, "Settings");
-        item(MF_STRING, CMD_CONFIG, "Edit config file");
+        item(MF_STRING, CMD_RESCAN, crate::i18n::tr("Rescan apps"));
+        item(MF_STRING, CMD_SETTINGS, crate::i18n::tr("Settings"));
+        item(MF_STRING, CMD_CONFIG, crate::i18n::tr("Edit config file"));
         item(
             if autostart { MF_STRING | MF_CHECKED } else { MF_STRING },
             CMD_AUTOSTART,
-            "Start with Windows",
+            crate::i18n::tr("Start with Windows"),
         );
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
-        item(MF_STRING, CMD_QUIT, "Quit");
+        item(MF_STRING, CMD_QUIT, crate::i18n::tr("Quit"));
         let _ = SetMenuDefaultItem(menu, CMD_OPEN, 0);
 
         let mut pt = POINT::default();

@@ -159,7 +159,7 @@ fn lmp_version() -> Option<u8> {
 pub fn set_power(on: bool) -> Result<(), String> {
     // Devices drop and return with the radio.
     forget_connected();
-    radio::set(RadioKind::Bluetooth, "Bluetooth", on)
+    radio::set(RadioKind::Bluetooth, crate::i18n::tr("Bluetooth"), on)
 }
 
 /// Makes the next `state` ask Windows again, after a change to what is

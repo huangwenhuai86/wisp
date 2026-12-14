@@ -44,7 +44,7 @@ pub fn card(zones: &[String], timer_end: Option<SYSTEMTIME>) -> Card {
     let weekdays = std::array::from_fn(|column| weekday_name((first as usize + column) % 7));
     Card {
         title: date_text(&now, w!("MMMM yyyy")).unwrap_or_else(|| format!("{}-{:02}", now.wYear, now.wMonth)),
-        week: format!("Week {}", iso_week(now.wYear, now.wMonth, now.wDay)),
+        week: crate::i18n::fmt_ordered("Week {}", &[&iso_week(now.wYear, now.wMonth, now.wDay)]),
         weekdays,
         days: month(now.wYear, now.wMonth, now.wDay, first),
         zones: zones
@@ -55,7 +55,12 @@ pub fn card(zones: &[String], timer_end: Option<SYSTEMTIME>) -> Card {
                 Some((name.trim().to_string(), clock.time(), offset(clock.ahead)))
             })
             .collect(),
-        timer: timer_end.map(|end| ("Focus timer".to_string(), format!("ends {}", time_text(&end)))),
+        timer: timer_end.map(|end| {
+            (
+                crate::i18n::tr("Focus timer").to_string(),
+                crate::i18n::fmt_ordered("ends {}", &[&time_text(&end)]),
+            )
+        }),
     }
 }
 
@@ -128,7 +133,7 @@ pub fn iso_week(year: u16, month: u16, day: u16) -> u16 {
 /// "+3:30", "−10:30", or "same time".
 pub fn offset(ahead: i64) -> String {
     if ahead == 0 {
-        return "same time".to_string();
+        return crate::i18n::tr("same time").to_string();
     }
     let minutes = ahead.unsigned_abs();
     let sign = if ahead > 0 { '+' } else { '\u{2212}' };
@@ -179,7 +184,7 @@ fn weekday_name(day: usize) -> String {
     if len > 1 {
         String::from_utf16_lossy(&buffer[..len as usize - 1])
     } else {
-        ENGLISH[day].to_string()
+        crate::i18n::tr(ENGLISH[day]).to_string()
     }
 }
 
@@ -281,7 +286,7 @@ mod tests {
     fn writes_offsets_with_a_true_minus() {
         assert_eq!(offset(210), "+3:30");
         assert_eq!(offset(-630), "\u{2212}10:30");
-        assert_eq!(offset(0), "same time");
+        assert_eq!(offset(0), crate::i18n::tr("same time"));
     }
 
     #[test]

@@ -39,7 +39,7 @@ pub fn read() -> Desktops {
                     reg_string(PCWSTR(sub.as_ptr()), w!("Name"))
                 })
                 .filter(|name| !name.trim().is_empty())
-                .unwrap_or_else(|| format!("Desktop {}", i + 1))
+                .unwrap_or_else(|| crate::i18n::fmt_ordered("Desktop {}", &[&(i + 1)]))
         })
         .collect();
     Desktops { current, names }

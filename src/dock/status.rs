@@ -170,33 +170,42 @@ pub struct Radios {
 impl Status {
     pub fn tooltip_for(&self, radios: &Radios, items: &[StatusItem]) -> String {
         let volume = match self.volume {
-            Some(v) if v.muted => "Muted".into(),
-            Some(v) => format!("Volume {}%", v.percent),
-            None => "No audio device".into(),
+            Some(v) if v.muted => crate::i18n::tr("Muted").into(),
+            Some(v) => crate::i18n::fmt_ordered("Volume {}%", &[&v.percent]),
+            None => crate::i18n::tr("No audio device").into(),
         };
         let battery = match self.battery {
-            Some(b) => format!("Battery {}%{}", b.percent, if b.charging { ", charging" } else { "" }),
-            None => "No battery".into(),
+            Some(b) => {
+                let charging = if b.charging { crate::i18n::tr(", charging") } else { "" };
+                crate::i18n::fmt_ordered("Battery {}%{}", &[&b.percent, &charging])
+            }
+            None => crate::i18n::tr("No battery").into(),
         };
         let wifi = match &radios.wifi {
-            _ if radios.wired => "Ethernet".into(),
-            Some(w) if !w.on => "Wi-Fi off".into(),
+            _ if radios.wired => crate::i18n::tr("Ethernet").into(),
+            Some(w) if !w.on => crate::i18n::tr("Wi-Fi off").into(),
             Some(w) => w
                 .network
                 .as_ref()
-                .map_or_else(|| "Wi-Fi on, not connected".into(), |n| format!("Wi-Fi: {n}")),
-            None if !radios.read => "Wi-Fi: checking".into(),
-            None => "No Wi-Fi".into(),
+                .map_or_else(
+                    || crate::i18n::tr("Wi-Fi on, not connected").into(),
+                    |n| crate::i18n::fmt("Wi-Fi: {n}", &[("n", n)]),
+                ),
+            None if !radios.read => crate::i18n::tr("Wi-Fi: checking").into(),
+            None => crate::i18n::tr("No Wi-Fi").into(),
         };
         let bluetooth = match &radios.bluetooth {
-            Some(b) if !b.on => "Bluetooth off".into(),
+            Some(b) if !b.on => crate::i18n::tr("Bluetooth off").into(),
             Some(b) => match b.connected.first() {
-                Some(name) if b.connected.len() > 1 => format!("Bluetooth: {name} (+{})", b.connected.len() - 1),
-                Some(name) => format!("Bluetooth: {name}"),
-                None => "Bluetooth on".into(),
+                Some(name) if b.connected.len() > 1 => crate::i18n::fmt(
+                    &crate::i18n::fmt_ordered("Bluetooth: {name} (+{})", &[&(b.connected.len() - 1)]),
+                    &[("name", name)],
+                ),
+                Some(name) => crate::i18n::fmt("Bluetooth: {name}", &[("name", name)]),
+                None => crate::i18n::tr("Bluetooth on").into(),
             },
-            None if !radios.read => "Bluetooth: checking".into(),
-            None => "No Bluetooth".into(),
+            None if !radios.read => crate::i18n::tr("Bluetooth: checking").into(),
+            None => crate::i18n::tr("No Bluetooth").into(),
         };
         let lines = [volume, battery, wifi, bluetooth];
         items
@@ -342,7 +351,10 @@ mod tests {
                 wifi,
                 ..Default::default()
             };
-            assert_eq!(Status::default().tooltip_for(&radios, &[StatusItem::Wifi]), "Ethernet");
+            assert_eq!(
+                Status::default().tooltip_for(&radios, &[StatusItem::Wifi]),
+                crate::i18n::tr("Ethernet")
+            );
         }
     }
 
@@ -404,12 +416,22 @@ mod tests {
         assert!(
             status
                 .tooltip_for(&radios, &STATUS_ITEMS)
-                .ends_with("Wi-Fi: checking\nBluetooth: checking")
+                .ends_with(&format!(
+                    "{}\n{}",
+                    crate::i18n::tr("Wi-Fi: checking"),
+                    crate::i18n::tr("Bluetooth: checking")
+                ))
         );
         radios.read = true;
         assert_eq!(
             status.tooltip_for(&radios, &STATUS_ITEMS),
-            "No audio device\nNo battery\nNo Wi-Fi\nNo Bluetooth"
+            format!(
+                "{}\n{}\n{}\n{}",
+                crate::i18n::tr("No audio device"),
+                crate::i18n::tr("No battery"),
+                crate::i18n::tr("No Wi-Fi"),
+                crate::i18n::tr("No Bluetooth")
+            )
         );
         status.volume = Some(Volume {
             percent: 42,
@@ -430,26 +452,48 @@ mod tests {
         });
         assert_eq!(
             status.tooltip_for(&radios, &STATUS_ITEMS),
-            "Volume 42%\nBattery 80%, charging\nWi-Fi: Office\nBluetooth: Headphones (+1)"
+            format!(
+                "{}\n{}\n{}\n{}",
+                crate::i18n::fmt_ordered("Volume {}%", &[&42u32]),
+                crate::i18n::fmt_ordered("Battery {}%{}", &[&80u32, crate::i18n::tr(", charging")]),
+                crate::i18n::fmt("Wi-Fi: {n}", &[("n", "Office")]),
+                crate::i18n::fmt(
+                    &crate::i18n::fmt_ordered("Bluetooth: {name} (+{})", &[&1usize]),
+                    &[("name", "Headphones")]
+                )
+            )
         );
         status.volume.as_mut().unwrap().muted = true;
         radios.wifi.as_mut().unwrap().network = None;
         radios.bluetooth.as_mut().unwrap().connected.clear();
         assert_eq!(
             status.tooltip_for(&radios, &STATUS_ITEMS),
-            "Muted\nBattery 80%, charging\nWi-Fi on, not connected\nBluetooth on"
+            format!(
+                "{}\n{}\n{}\n{}",
+                crate::i18n::tr("Muted"),
+                crate::i18n::fmt_ordered("Battery {}%{}", &[&80u32, crate::i18n::tr(", charging")]),
+                crate::i18n::tr("Wi-Fi on, not connected"),
+                crate::i18n::tr("Bluetooth on")
+            )
         );
         radios.wifi.as_mut().unwrap().on = false;
         radios.bluetooth.as_mut().unwrap().on = false;
         assert!(
             status
                 .tooltip_for(&radios, &STATUS_ITEMS)
-                .ends_with("Wi-Fi off\nBluetooth off")
+                .ends_with(&format!("{}\n{}", crate::i18n::tr("Wi-Fi off"), crate::i18n::tr("Bluetooth off")))
         );
-        assert_eq!(status.tooltip_for(&radios, &[StatusItem::Bluetooth]), "Bluetooth off");
+        assert_eq!(
+            status.tooltip_for(&radios, &[StatusItem::Bluetooth]),
+            crate::i18n::tr("Bluetooth off")
+        );
         assert_eq!(
             status.tooltip_for(&radios, &[StatusItem::Battery, StatusItem::Wifi]),
-            "Battery 80%, charging\nWi-Fi off"
+            format!(
+                "{}\n{}",
+                crate::i18n::fmt_ordered("Battery {}%{}", &[&80u32, crate::i18n::tr(", charging")]),
+                crate::i18n::tr("Wi-Fi off")
+            )
         );
         assert!(status.tooltip_for(&radios, &[]).is_empty());
     }

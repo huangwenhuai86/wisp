@@ -10,10 +10,14 @@ pub enum Manager {
 }
 
 impl Manager {
-    pub fn instruction(self) -> &'static str {
+    pub fn instruction(self) -> String {
         match self {
-            Self::Winget => "Installed with winget. Update with winget upgrade SumirSeth.Wisp.",
-            Self::Scoop => "Installed with Scoop. Update with scoop update wisp.",
+            Self::Winget => crate::i18n::tr(
+                "Installed with winget. Update with winget upgrade SumirSeth.Wisp.",
+            )
+            .to_owned(),
+            Self::Scoop => crate::i18n::tr("Installed with Scoop. Update with scoop update wisp.")
+                .to_owned(),
         }
     }
 }

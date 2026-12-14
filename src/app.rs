@@ -776,11 +776,11 @@ impl Launcher {
                 self.registered_hotkey = Some(previous);
             }
             if report_errors {
-                let message = format!(
-                    "Windows could not register {}. Another app may use it. Change \"hotkey\" in the config.",
-                    self.config.hotkey
+                let message = crate::i18n::fmt(
+                    "Windows could not register {hotkey}. Another app may use it. Change \"hotkey\" in the config.",
+                    &[("hotkey", &self.config.hotkey)],
                 );
-                tray::notify(hwnd, "Could not register shortcut", &message, true);
+                tray::notify(hwnd, crate::i18n::tr("Could not register shortcut"), &message, true);
             }
         }
         tray::set_tip(hwnd, &self.tooltip());
@@ -794,7 +794,7 @@ impl Launcher {
         if (options.0 || options.1) && self.win_key_hook.is_none() && !capture::active() {
             match crate::win_key::Hook::install(self.hwnd, WM_HOTKEY, options) {
                 Ok(hook) => self.win_key_hook = Some(hook),
-                Err(error) => tray::notify(self.hwnd, "Could not enable Win key", &error.to_string(), true),
+                Err(error) => tray::notify(self.hwnd, crate::i18n::tr("Could not enable Win key"), &error.to_string(), true),
             }
             tray::set_tip(self.hwnd, &self.tooltip());
         }
@@ -819,13 +819,13 @@ impl Launcher {
             Ok(loaded) => loaded,
             Err(error) => {
                 // Keep the last valid config so a read or parse error does not change it.
-                tray::notify(self.hwnd, "Wisp config", &error, true);
+                tray::notify(self.hwnd, crate::i18n::tr("Wisp config"), &error, true);
                 return;
             }
         };
         // One value that cannot be used falls back to its default; the rest applies.
         if let Some(warning) = warning {
-            tray::notify(self.hwnd, "Wisp config", &warning, true);
+            tray::notify(self.hwnd, crate::i18n::tr("Wisp config"), &warning, true);
         }
         let file_search_changed = config.file_search != self.config.file_search
             || config.file_search_everything != self.config.file_search_everything
@@ -1899,7 +1899,12 @@ impl Launcher {
                     *pinned,
                 );
                 if let Err(error) = crate::dock::pins::save(&file, &pins) {
-                    tray::notify(self.hwnd, "Could not save dock pins", &error.to_string(), true);
+                    tray::notify(
+                        self.hwnd,
+                        crate::i18n::tr("Could not save dock pins"),
+                        &error.to_string(),
+                        true,
+                    );
                     return;
                 }
                 if let Some(dock) = &mut self.dock {
@@ -1942,7 +1947,10 @@ impl Launcher {
             Err(e) if launch::is_cancelled(&e) => {}
             Err(e) => tray::notify(
                 self.hwnd,
-                &format!("Could not {} {}", kind.verb().to_lowercase(), title),
+                &crate::i18n::fmt(
+                    "Could not {verb} {title}",
+                    &[("verb", &kind.verb().to_lowercase()), ("title", &title)],
+                ),
                 &e.message(),
                 true,
             ),

@@ -197,7 +197,10 @@ fn collect(key: &Key) -> Vec<Section> {
     } && unsafe { lists.SetAppID(&HSTRING::from(&aumid)) }.is_ok()
     {
         // Like the taskbar, one of the two: they mostly repeat each other.
-        for (title, kind) in [("Recent", ADLT_RECENT), ("Frequent", ADLT_FREQUENT)] {
+        for (title, kind) in [
+            (crate::i18n::tr("Recent"), ADLT_RECENT),
+            (crate::i18n::tr("Frequent"), ADLT_FREQUENT),
+        ] {
             if let Ok(items) = documents(&lists, kind, start)
                 && let Some(section) = section_with_items(title, items)
             {
@@ -207,7 +210,7 @@ fn collect(key: &Key) -> Vec<Section> {
         }
     }
     if let Some(items) = tasks(&aumid, start)
-        && let Some(section) = section_with_items("Tasks", items)
+        && let Some(section) = section_with_items(crate::i18n::tr("Tasks"), items)
     {
         sections.push(section);
     }

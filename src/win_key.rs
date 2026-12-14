@@ -210,7 +210,7 @@ impl Hook {
                 let _ = handle.join();
                 Err(windows::core::Error::new(
                     windows::core::HRESULT(-1),
-                    "The Win key hook stopped.",
+                    crate::i18n::tr("The Win key hook stopped."),
                 ))
             }
         }

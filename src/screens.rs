@@ -91,7 +91,7 @@ fn label(models: &[String]) -> Vec<String> {
         .enumerate()
         .map(|(index, model)| {
             if model.is_empty() {
-                return format!("Screen {}", index + 1);
+                return crate::i18n::fmt_ordered("Screen {}", &[&(index + 1).to_string()]);
             }
             let same: Vec<usize> = (0..models.len()).filter(|&i| models[i] == *model).collect();
             if same.len() == 1 {
@@ -186,9 +186,12 @@ mod tests {
     #[test]
     fn screens_are_named_by_model_and_numbered_only_when_models_repeat() {
         let models = ["DELL U2720Q", "", "LG 27GL850", "DELL U2720Q"].map(String::from);
-        assert_eq!(
-            label(&models),
-            ["DELL U2720Q 1", "Screen 2", "LG 27GL850", "DELL U2720Q 2"]
-        );
+        let expected: Vec<String> = vec![
+            "DELL U2720Q 1".to_string(),
+            crate::i18n::fmt_ordered("Screen {}", &[&"2".to_string()]),
+            "LG 27GL850".to_string(),
+            "DELL U2720Q 2".to_string(),
+        ];
+        assert_eq!(label(&models), expected);
     }
 }

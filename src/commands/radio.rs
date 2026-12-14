@@ -14,7 +14,7 @@ pub fn is_on(kind: RadioKind) -> Option<bool> {
     Some(radio.State().is_ok_and(|state| state == RadioState::On))
 }
 
-/// `name` is the radio's name in error messages, such as "Wi-Fi".
+/// `name` is the radio's name in error messages; callers pass an already-translated name.
 pub fn set(kind: RadioKind, name: &str, on: bool) -> Result<(), String> {
     set_with_access(kind, name, on, request_access()?)
 }
@@ -22,11 +22,16 @@ pub fn set(kind: RadioKind, name: &str, on: bool) -> Result<(), String> {
 pub fn set_with_access(kind: RadioKind, name: &str, on: bool, access: Access) -> Result<(), String> {
     let access = access()?;
     if access != RadioAccessStatus::Allowed {
-        return Err(format!("{name} change denied. Check Windows radio privacy settings."));
+        return Err(crate::i18n::fmt(
+            "{name} change denied. Check Windows radio privacy settings.",
+            &[("name", &name)],
+        ));
     }
     let radio = find(kind)
         .map_err(|error| error.message())?
-        .ok_or_else(|| format!("This PC has no {name} adapter."))?;
+        .ok_or_else(|| {
+            crate::i18n::fmt("This PC has no {name} adapter.", &[("name", &name)])
+        })?;
     let state = if on { RadioState::On } else { RadioState::Off };
     // Turning a radio off and on again takes seconds: skip a change that changes nothing.
     if radio.State().is_ok_and(|actual| actual == state) {
@@ -41,9 +46,15 @@ pub fn set_with_access(kind: RadioKind, name: &str, on: bool, access: Access) ->
                 }
                 std::thread::sleep(std::time::Duration::from_millis(100));
             }
-            Err(format!("{name} did not reach the requested state. Try again."))
+            Err(crate::i18n::fmt(
+                "{name} did not reach the requested state. Try again.",
+                &[("name", &name)],
+            ))
         }
-        Ok(_) => Err(format!("{name} change denied. Check Windows radio privacy settings.")),
+        Ok(_) => Err(crate::i18n::fmt(
+            "{name} change denied. Check Windows radio privacy settings.",
+            &[("name", &name)],
+        )),
         Err(error) => Err(error.message()),
     }
 }

@@ -902,32 +902,50 @@ pub fn target_items(query: &str, target: Option<&Target>) -> Vec<crate::search::
     };
     let choices = [
         (
-            "Minimize window",
-            "minimize window",
+            crate::i18n::tr("Minimize window"),
+            crate::i18n::tr("minimize window"),
             Control::Minimize,
             style & WS_MINIMIZEBOX.0 != 0,
         ),
         (
-            if zoomed { "Restore window" } else { "Maximize window" },
-            if zoomed { "restore window" } else { "maximize window" },
+            if zoomed {
+                crate::i18n::tr("Restore window")
+            } else {
+                crate::i18n::tr("Maximize window")
+            },
+            if zoomed {
+                crate::i18n::tr("restore window")
+            } else {
+                crate::i18n::tr("maximize window")
+            },
             if zoomed { Control::Restore } else { Control::Maximize },
             style & WS_MAXIMIZEBOX.0 != 0,
         ),
-        ("Close window", "close window", Control::Close, true),
+        (
+            crate::i18n::tr("Close window"),
+            crate::i18n::tr("close window"),
+            Control::Close,
+            true,
+        ),
         (
             if topmost {
-                "Stop keeping window on top"
+                crate::i18n::tr("Stop keeping window on top")
             } else {
-                "Keep window always on top"
+                crate::i18n::tr("Keep window always on top")
             },
-            "always on top",
+            crate::i18n::tr("always on top"),
             Control::Topmost(!topmost),
             true,
         ),
     ];
     choices
         .into_iter()
-        .filter(|(_, keyword, _, enabled)| *enabled && (keyword.starts_with(&query) || query == "window"))
+        .filter(|(_, keyword, _, enabled)| {
+            *enabled
+                && (keyword.starts_with(&query)
+                    || query == "window"
+                    || query == crate::i18n::tr("window"))
+        })
         .map(|(title, _, control, _)| {
             row(
                 title,
