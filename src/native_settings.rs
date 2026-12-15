@@ -1032,6 +1032,8 @@ impl Settings {
             if let Kind::Text(text) = &c.kind {
                 self.editor = Editor::default();
                 self.editor.insert(text);
+                // Focus leaves the caret at the left start of the field.
+                self.editor.home(false);
             }
             if next.is_some_and(|i| i >= 4) {
                 if c.rect.top < self.scroll + 68. {
@@ -1877,11 +1879,11 @@ impl Settings {
                                 rt.DrawLine(
                                     windows_numerics::Vector2 {
                                         X: label.left + caret_x,
-                                        Y: r.top + 48.,
+                                        Y: field.top + 4.,
                                     },
                                     windows_numerics::Vector2 {
                                         X: label.left + caret_x,
-                                        Y: r.top + 72.,
+                                        Y: field.bottom - 4.,
                                     },
                                     &brush,
                                     1.5,
@@ -1891,11 +1893,11 @@ impl Settings {
                                     rt.DrawLine(
                                         windows_numerics::Vector2 {
                                             X: label.left + position(selection.start),
-                                            Y: r.top + 73.,
+                                            Y: field.bottom - 3.,
                                         },
                                         windows_numerics::Vector2 {
                                             X: label.left + position(selection.end),
-                                            Y: r.top + 73.,
+                                            Y: field.bottom - 3.,
                                         },
                                         &brush,
                                         2.,
@@ -2537,6 +2539,23 @@ mod tests {
         s.editor.insert("https://example.com/?q={query}");
         s.commit_text();
         assert!(s.error.is_none());
+    }
+
+    #[test]
+    fn focusing_a_text_field_leaves_the_caret_at_the_start() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = fixture(dir.path().join("config.toml"));
+        s.page = 2;
+        s.rebuild();
+        let field = s.controls.iter().position(|c| c.id == "search_url").unwrap();
+        s.focus_to(Some(field));
+        assert_eq!((s.editor.caret(), s.editor.anchor()), (0, 0));
+        // Typing moves the caret off the start; refocusing must bring it back.
+        s.editor.insert("x");
+        assert!(s.editor.caret() > 0);
+        s.focus_to(None);
+        s.focus_to(Some(field));
+        assert_eq!((s.editor.caret(), s.editor.anchor()), (0, 0));
     }
 
     #[test]
