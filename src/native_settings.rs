@@ -837,6 +837,13 @@ impl Settings {
             "hotkey" if text == self.config.hotkey && self.error.is_none() => {}
             "search_url" if text == self.config.search_url && self.error.is_none() => {}
             "hotkey" | "search_url" => self.save(&id, text.into()),
+            "dark_mode_light_at" if text == self.config.dark_mode_light_at && self.error.is_none() => {}
+            "dark_mode_dark_at" if text == self.config.dark_mode_dark_at && self.error.is_none() => {}
+            "dark_mode_lat" if text == self.config.dark_mode_lat && self.error.is_none() => {}
+            "dark_mode_lon" if text == self.config.dark_mode_lon && self.error.is_none() => {}
+            "dark_mode_light_at" | "dark_mode_dark_at" | "dark_mode_lat" | "dark_mode_lon" => {
+                self.save(&id, text.into())
+            }
             "folder" => self.folder = text,
             "dock_color_hex" => self.edit_color(&text, None),
             "red" | "green" | "blue" | "alpha" => {
@@ -2007,6 +2014,17 @@ impl Settings {
 /// Puts a slider's value in the config Settings shows. False if `id` is not
 /// a slider's setting.
 fn show_slider(config: &mut Config, id: &str, value: i64) -> bool {
+    match id {
+        "dark_mode_sunrise_offset" => {
+            config.dark_mode_sunrise_offset = value.clamp(-120, 120);
+            return true;
+        }
+        "dark_mode_sunset_offset" => {
+            config.dark_mode_sunset_offset = value.clamp(-120, 120);
+            return true;
+        }
+        _ => {}
+    }
     let Ok(value) = u32::try_from(value) else {
         return false;
     };
@@ -2371,6 +2389,7 @@ mod tests {
                 "backdrop",
                 "transparency",
                 "highlight_color",
+                "dark_mode_auto",
                 "advanced",
                 "dock_margin",
                 "custom-color",

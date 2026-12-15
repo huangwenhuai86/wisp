@@ -158,6 +158,85 @@ impl Settings {
                     crate::i18n::tr("Selected rows, matched letters, switches and sliders."),
                     Kind::Select { choices, selected },
                 );
+                add(
+                    "dark-mode-heading",
+                    crate::i18n::tr("Windows theme schedule"),
+                    "",
+                    Kind::Heading,
+                );
+                add(
+                    "dark_mode_auto",
+                    crate::i18n::tr("Auto dark mode"),
+                    crate::i18n::tr("Switches the Windows light and dark theme on a schedule. Switching by hand is respected until the next scheduled change."),
+                    Kind::Toggle(c.dark_mode_auto),
+                );
+                if c.dark_mode_auto {
+                    let schedule = if c.dark_mode_schedule == "sun" { "sun" } else { "fixed" };
+                    let schedule_choices: Vec<(String, String)> = vec![
+                        ("fixed".to_owned(), crate::i18n::tr("Fixed times").into()),
+                        ("sun".to_owned(), crate::i18n::tr("Sunrise and sunset").into()),
+                    ];
+                    let schedule_selected = schedule_choices
+                        .iter()
+                        .position(|(value, _)| *value == schedule)
+                        .unwrap_or(0);
+                    add(
+                        "dark_mode_schedule",
+                        crate::i18n::tr("Schedule"),
+                        "",
+                        Kind::Select {
+                            choices: schedule_choices,
+                            selected: schedule_selected,
+                        },
+                    );
+                    if schedule == "fixed" {
+                        add(
+                            "dark_mode_light_at",
+                            crate::i18n::tr("Light mode starts at"),
+                            crate::i18n::tr("A 24-hour time, such as 07:00."),
+                            Kind::Text(c.dark_mode_light_at.clone()),
+                        );
+                        add(
+                            "dark_mode_dark_at",
+                            crate::i18n::tr("Dark mode starts at"),
+                            "",
+                            Kind::Text(c.dark_mode_dark_at.clone()),
+                        );
+                    } else {
+                        add(
+                            "dark_mode_sunrise_offset",
+                            crate::i18n::tr("Sunrise offset"),
+                            crate::i18n::tr("Minutes to move the switch, from -120 to 120."),
+                            Kind::Slider {
+                                value: c.dark_mode_sunrise_offset,
+                                min: -120,
+                                max: 120,
+                            },
+                        );
+                        add(
+                            "dark_mode_sunset_offset",
+                            crate::i18n::tr("Sunset offset"),
+                            "",
+                            Kind::Slider {
+                                value: c.dark_mode_sunset_offset,
+                                min: -120,
+                                max: 120,
+                            },
+                        );
+                        add(
+                            "dark_mode_lat",
+                            crate::i18n::tr("Latitude"),
+                            crate::i18n::tr("Leave both empty to estimate from the time zone."),
+                            Kind::Text(c.dark_mode_lat.clone()),
+                        );
+                        add(
+                            "dark_mode_lon",
+                            crate::i18n::tr("Longitude"),
+                            "",
+                            Kind::Text(c.dark_mode_lon.clone()),
+                        );
+                    }
+                }
                 add("advanced", crate::i18n::tr("Advanced"), "", Kind::Button(String::new()));
                 if self.advanced {
                     add(

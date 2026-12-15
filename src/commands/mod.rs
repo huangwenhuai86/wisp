@@ -295,7 +295,10 @@ fn worker(
                     } else {
                         match &command {
                             Command::NightLight(on) => night_light::set(*on, &mut night_light_written),
-                            Command::LightMode(light) => appearance::set(*light),
+                            Command::LightMode(light) => {
+                                crate::dark_mode::note_manual(crate::dark_mode::Slot::from_light(*light));
+                                appearance::set(*light)
+                            }
                             Command::PowerSaver(on) => power_saver::set(*on),
                             Command::WindowControl(target, control) => target.run(*control),
                             Command::WifiPower(on) => wifi::set_power(*on),

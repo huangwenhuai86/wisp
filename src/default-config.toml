@@ -23,6 +23,18 @@ theme = "system"
 # Launcher backdrop: "acrylic", "mica" or "solid"
 backdrop = "acrylic"
 
+# Auto dark mode switches the Windows theme on a schedule. The schedule is
+# "fixed" clock times or "sun" for sunrise and sunset, with optional minute
+# offsets. Latitude and longitude left empty estimate from the time zone.
+dark_mode_auto = false
+dark_mode_schedule = "fixed"
+dark_mode_light_at = "07:00"
+dark_mode_dark_at = "19:00"
+dark_mode_sunrise_offset = 0
+dark_mode_sunset_offset = 0
+dark_mode_lat = ""
+dark_mode_lon = ""
+
 # Where the launcher opens: "bottom" or "center"
 position = "bottom"
 

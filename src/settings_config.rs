@@ -169,6 +169,52 @@ fn validate_edit(key: &str, value: &Value) -> Result<(), String> {
                 .as_str()
                 .ok_or_else(|| crate::i18n::tr("Highlight color must be text.").to_owned())?,
         )?,
+        "dark_mode_auto" if !value.is_bool() => {
+            return Err(crate::i18n::fmt(
+                crate::i18n::tr("{key} must be true or false."),
+                &[("key", &key)],
+            ));
+        }
+        "dark_mode_auto" => {}
+        "dark_mode_schedule"
+            if !matches!(value.as_str(), Some("fixed" | "sun")) =>
+        {
+            return Err(crate::i18n::fmt(
+                crate::i18n::tr("{key} must be fixed or sun."),
+                &[("key", &key)],
+            ));
+        }
+        "dark_mode_schedule" => {}
+        "dark_mode_light_at" | "dark_mode_dark_at"
+            if value.as_str().and_then(crate::dark_mode::parse_hhmm).is_none() =>
+        {
+            return Err(crate::i18n::tr("Time must be a 24-hour time, such as 07:00.").into());
+        }
+        "dark_mode_light_at" | "dark_mode_dark_at" => {}
+        "dark_mode_sunrise_offset" | "dark_mode_sunset_offset"
+            if !value
+                .as_integer()
+                .is_some_and(|offset| (-120..=120).contains(&offset)) =>
+        {
+            return Err(crate::i18n::tr("Choose an offset between -120 and 120 minutes.").into());
+        }
+        "dark_mode_sunrise_offset" | "dark_mode_sunset_offset" => {}
+        "dark_mode_lat" | "dark_mode_lon" if !value.is_str() => {
+            return Err(crate::i18n::fmt(
+                crate::i18n::tr("{key} must be text."),
+                &[("key", &key)],
+            ));
+        }
+        "dark_mode_lat" | "dark_mode_lon"
+            if !crate::dark_mode::coordinate_ok(key, value.as_str().unwrap_or_default()) =>
+        {
+            return Err(if key == "dark_mode_lat" {
+                crate::i18n::tr("Latitude must be a number from -90 to 90, or empty.").into()
+            } else {
+                crate::i18n::tr("Longitude must be a number from -180 to 180, or empty.").into()
+            });
+        }
+        "dark_mode_lat" | "dark_mode_lon" => {}
         "dock_screen" if !value.is_str() => return Err(crate::i18n::tr("dock_screen must be text.").into()),
         "dock_edge" if value.as_str().and_then(crate::dock::logic::Edge::try_parse).is_none() => {
             return Err(crate::i18n::tr("dock_edge must be bottom, left or right.").into());

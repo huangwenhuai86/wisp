@@ -256,6 +256,8 @@ pub fn run() -> Result<()> {
         }
         let (config, config_error) = Config::load();
         crate::i18n::set_language(config.language);
+        // Auto dark mode: a worker watches the clock and the config file.
+        crate::dark_mode::spawn_worker();
 
         let renderer = Renderer::new()?;
         let system_dpi = GetDpiForSystem();

@@ -7,6 +7,7 @@ mod channel;
 mod commands;
 mod config;
 mod config_write;
+mod dark_mode;
 #[path = "dock/status_options.rs"]
 mod status_options;
 

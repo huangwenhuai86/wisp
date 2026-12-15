@@ -168,6 +168,21 @@ pub struct Config {
     pub window_list: WindowListMode,
     /// The interface language: "system", "en" or "zh".
     pub language: Language,
+
+    /// Switch the Windows light and dark theme on a schedule.
+    pub dark_mode_auto: bool,
+    /// `"fixed"` for clock times, `"sun"` for sunrise and sunset.
+    pub dark_mode_schedule: String,
+    /// 24-hour `"HH:MM"` times for the fixed schedule.
+    pub dark_mode_light_at: String,
+    pub dark_mode_dark_at: String,
+    /// Minutes to shift the sunrise and sunset switches, -120 to 120.
+    pub dark_mode_sunrise_offset: i64,
+    pub dark_mode_sunset_offset: i64,
+    /// Latitude and longitude as decimal strings; both empty estimates
+    /// them from the time zone.
+    pub dark_mode_lat: String,
+    pub dark_mode_lon: String,
 }
 
 impl Default for Config {
@@ -286,6 +301,8 @@ impl Config {
         config.dock_icon_size = config.dock_icon_size.clamp(24, 40);
         config.dock_margin = config.dock_margin.min(24);
         config.transparency = config.transparency.min(100);
+        config.dark_mode_sunrise_offset = config.dark_mode_sunrise_offset.clamp(-120, 120);
+        config.dark_mode_sunset_offset = config.dark_mode_sunset_offset.clamp(-120, 120);
         let placement = crate::dock::logic::StatusPlacement::new(&config.dock_status_group, &config.dock_status_icons);
         config.dock_status_group = placement.names(true);
         config.dock_status_icons = placement.names(false);
