@@ -52,7 +52,7 @@ pub fn state() -> Option<State> {
 }
 
 pub fn control(control: Control) -> Result<(), String> {
-    let session = session().map_err(|_| "Nothing is playing.".to_string())?;
+    let session = session().map_err(|_| crate::i18n::tr("Nothing is playing.").to_string())?;
     let playing = || {
         session
             .GetPlaybackInfo()
@@ -87,7 +87,7 @@ pub fn control(control: Control) -> Result<(), String> {
             }
             Ok(())
         }
-        Ok(false) => Err("The app that is playing did not accept the request.".into()),
+        Ok(false) => Err(crate::i18n::tr("The app that is playing did not accept the request.").into()),
         Err(error) => Err(error.message()),
     }
 }

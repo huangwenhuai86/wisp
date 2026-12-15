@@ -152,9 +152,12 @@ fn held(path: &Path) -> Result<Option<Held>, String> {
     match std::fs::read_to_string(path) {
         Ok(text) => Held::parse(&text)
             .map(Some)
-            .ok_or_else(|| "Invalid saved Power saver threshold".into()),
+            .ok_or_else(|| crate::i18n::tr("Invalid saved Power saver threshold").into()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(format!("Could not read the saved Power saver threshold: {e}")),
+        Err(e) => Err(crate::i18n::fmt(
+            "Could not read the saved Power saver threshold: {error}",
+            &[("error", &e)],
+        )),
     }
 }
 
@@ -166,7 +169,12 @@ fn journal(path: &Path, saved: &Held) -> Result<(), String> {
         pending.persist_noclobber(path)?;
         Ok(())
     };
-    persist().map_err(|e| format!("Could not save the Power saver threshold: {e}"))
+    persist().map_err(|e| {
+        crate::i18n::fmt(
+            "Could not save the Power saver threshold: {error}",
+            &[("error", &e)],
+        )
+    })
 }
 
 unsafe fn active_scheme() -> Result<GUID, String> {
@@ -209,14 +217,24 @@ unsafe fn write(scheme: &GUID, value: u32) -> Result<(), String> {
             value,
         ))
         .ok()
-        .map_err(|e| format!("Could not set the Power saver threshold: {}", e.message()))
+        .map_err(|e| {
+            crate::i18n::fmt(
+                "Could not set the Power saver threshold: {error}",
+                &[("error", &e.message())],
+            )
+        })
     }
 }
 unsafe fn apply(scheme: &GUID) -> Result<(), String> {
     unsafe {
         PowerSetActiveScheme(None, Some(scheme))
             .ok()
-            .map_err(|e| format!("Could not apply the Power saver policy: {}", e.message()))
+            .map_err(|e| {
+                crate::i18n::fmt(
+                    "Could not apply the Power saver policy: {error}",
+                    &[("error", &e.message())],
+                )
+            })
     }
 }
 fn reaches(on: bool) -> bool {
@@ -240,12 +258,20 @@ fn restore_file(
     let Some(saved) = held(path)? else { return Ok(()) };
     // Old files did not store the plan. The current plan is the only identity
     // available for those files; all new holds include the original GUID.
-    let scheme = saved.scheme.or(active).ok_or("Could not find the saved power plan")?;
+    let scheme = saved
+        .scheme
+        .or(active)
+        .ok_or(crate::i18n::tr("Could not find the saved power plan"))?;
     write_value(&scheme, saved.value)?;
     if Some(scheme) == active {
         reapply(&scheme)?;
     }
-    std::fs::remove_file(path).map_err(|e| format!("Could not remove the saved Power saver threshold: {e}"))
+    std::fs::remove_file(path).map_err(|e| {
+        crate::i18n::fmt(
+            "Could not remove the saved Power saver threshold: {error}",
+            &[("error", &e)],
+        )
+    })
 }
 
 pub fn restore_pending() -> Result<(), String> {
@@ -298,11 +324,11 @@ pub fn set(on: bool) -> Result<(), String> {
     // ignored AC ESBATTTHRESHOLD=100, even with ESPOLICY=Aggressive.
     // Exposing those settings is not evidence that a toggle is supported.
     if status.ACLineStatus != 0 {
-        return Err(unsupported.into());
+        return Err(crate::i18n::tr(unsupported).into());
     }
     restore_pending()?;
     unsafe {
-        let (scheme, stored) = threshold().map_err(|_| unsupported.to_string())?;
+        let (scheme, stored) = threshold().map_err(|_| crate::i18n::tr(unsupported).to_string())?;
         let path = held_path();
         journal(
             &path,

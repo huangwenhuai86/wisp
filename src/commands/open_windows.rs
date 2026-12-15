@@ -144,7 +144,7 @@ pub fn focus(hwnd: isize) -> Result<(), String> {
 /// Switches to a verified UAC prompt window, re-verifying it before any retry.
 pub fn focus_uac(hwnd: isize) -> Result<(), String> {
     if !is_uac_hwnd(hwnd) {
-        return Err("The UAC prompt is no longer active.".into());
+        return Err(crate::i18n::tr("The UAC prompt is no longer active.").into());
     }
     focus_inner(hwnd, true)
 }
@@ -154,7 +154,7 @@ fn focus_inner(hwnd: isize, uac: bool) -> Result<(), String> {
     let target = HWND(hwnd as _);
     unsafe {
         if !IsWindow(Some(target)).as_bool() {
-            return Err("The window was closed.".into());
+            return Err(crate::i18n::tr("The window was closed.").into());
         }
         let mut pid = 0;
         GetWindowThreadProcessId(target, Some(&mut pid));
@@ -172,7 +172,7 @@ fn focus_inner(hwnd: isize, uac: bool) -> Result<(), String> {
         new_press();
         let timer = SetTimer(None, 0, 20, Some(focus_tick));
         if timer == 0 {
-            return Err("Could not schedule window activation.".into());
+            return Err(crate::i18n::tr("Could not schedule window activation.").into());
         }
         PENDING_FOCUS.with(|pending| {
             *pending.borrow_mut() = Some(FocusRequest {
@@ -543,7 +543,7 @@ pub fn minimize(hwnd: isize) -> Result<(), String> {
     unsafe {
         let hwnd = HWND(hwnd as _);
         if !IsWindow(Some(hwnd)).as_bool() {
-            return Err("The window was closed.".into());
+            return Err(crate::i18n::tr("The window was closed.").into());
         }
         cancel_focus();
         ShowWindowAsync(hwnd, SW_MINIMIZE).ok().map_err(|e| e.message())?;
@@ -852,7 +852,7 @@ impl Target {
 
     pub fn run(&self, control: Control) -> Result<(), String> {
         if !self.valid() {
-            return Err("The original window was closed or replaced.".into());
+            return Err(crate::i18n::tr("The original window was closed or replaced.").into());
         }
         unsafe {
             let hwnd = HWND(self.hwnd as _);

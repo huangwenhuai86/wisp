@@ -35,7 +35,7 @@ pub fn read() -> Option<[bool; 2]> {
 }
 
 pub fn set(light: bool) -> Result<(), String> {
-    let previous = read().ok_or("Windows did not provide its color modes.")?;
+    let previous = read().ok_or(crate::i18n::tr("Windows did not provide its color modes."))?;
     // Every change makes all open windows repaint, so skip one that changes nothing.
     if previous == [light; 2] {
         return Ok(());

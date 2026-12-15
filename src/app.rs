@@ -1729,8 +1729,11 @@ impl Launcher {
                 if let Action::Command(command @ Command::Power(power)) = &item.action
                     && command == armed
                 {
-                    item.title = format!("Press Enter again to {}", power.title().to_lowercase());
-                    item.subtitle = "Type anything to cancel".into();
+                    item.title = crate::i18n::fmt_ordered(
+                        "Press Enter again to {}",
+                        &[&crate::i18n::tr(power.title()).to_lowercase()],
+                    );
+                    item.subtitle = crate::i18n::tr("Type anything to cancel").into();
                 }
             }
         }
@@ -2764,8 +2767,11 @@ impl Launcher {
                     .iter_mut()
                     .find(|w| w.quick == Some(surface::quick::Slot::Hint))
             {
-                hint.label = format!("Press Enter again to {}", label.to_lowercase());
-                hint.detail = "confirm".into();
+                hint.label = crate::i18n::fmt_ordered(
+                    "Press Enter again to {}",
+                    &[&crate::i18n::tr(&label).to_lowercase()],
+                );
+                hint.detail = crate::i18n::tr("confirm").into();
             }
         }
         open.rects = nav::layout(&open.widgets, crate::render::surface_width_for(self.launcher_width));

@@ -26,7 +26,7 @@ pub(super) fn translate(key: &str) -> Option<&'static str> {
         "To change settings later, right-click the Wisp icon in the notification area and select Settings. With the dock, the icon is behind the \u{2304} button." => Some("之后要修改设置，右键点击通知区域的 Wisp 图标，选择“设置”。启用 Dock 时，图标在 ⌄ 按钮后面。"),
         "Back" => Some("返回"),
         "Done" => Some("完成"),
-        "Next" => Some("下一步"),
+        "Next step" => Some("下一步"),
         "Welcome to Wisp" => Some("欢迎使用 Wisp"),
         "Check the shortcut" => Some("检查快捷键"),
         // Appearance page (pages.rs).

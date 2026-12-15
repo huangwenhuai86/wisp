@@ -131,6 +131,6 @@ pub fn set(id: &str, on: bool) -> std::result::Result<(), String> {
             }
             Err(windows::core::Error::from_hresult(windows::Win32::Foundation::E_FAIL))
         };
-        run().map_err(|_| "Could not change this audio connection. Use Bluetooth settings.".into())
+        run().map_err(|_| crate::i18n::tr("Could not change this audio connection. Use Bluetooth settings.").into())
     }
 }

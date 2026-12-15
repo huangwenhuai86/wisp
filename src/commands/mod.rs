@@ -687,25 +687,28 @@ fn volume_items(words: &[&str], state: Option<&Option<audio::State>>) -> Vec<Res
         return Vec::new();
     };
     let now = if audio.muted {
-        format!("Muted · {}", audio.device)
+        crate::i18n::fmt("Muted · {device}", &[("device", &audio.device)])
     } else {
-        format!("Now {}% · {}", audio.volume, audio.device)
+        crate::i18n::fmt(
+            "Now {volume}% · {device}",
+            &[("volume", &audio.volume), ("device", &audio.device)],
+        )
     };
     let set = |percent: u32| {
         let percent = percent.min(100);
         row(
-            format!("Set volume to {percent}%"),
+            crate::i18n::fmt("Set volume to {percent}%", &[("percent", &percent)]),
             now.clone(),
             Action::Command(Command::Volume(percent)),
         )
         .glyph(glyph::VOLUME)
-        .verb("Set")
+        .verb(crate::i18n::tr("Set"))
     };
     let mute = |muted: bool| {
         let (title, verb, glyph) = if muted {
-            ("Mute", "Mute", glyph::MUTED)
+            (crate::i18n::tr("Mute"), crate::i18n::tr("Mute"), glyph::MUTED)
         } else {
-            ("Unmute", "Unmute", glyph::VOLUME)
+            (crate::i18n::tr("Unmute"), crate::i18n::tr("Unmute"), glyph::VOLUME)
         };
         row(title, now.clone(), Action::Command(Command::Mute(muted)))
             .glyph(glyph)
@@ -722,19 +725,30 @@ fn volume_items(words: &[&str], state: Option<&Option<audio::State>>) -> Vec<Res
     match argument {
         None => {
             let title = if audio.muted {
-                "Volume · Muted".to_string()
+                crate::i18n::tr("Volume · Muted").to_string()
             } else {
-                format!("Volume · {}%", audio.volume)
+                crate::i18n::fmt("Volume · {volume}%", &[("volume", &audio.volume)])
             };
             let mut item = row(
                 title,
-                format!("{} · Tab for output devices", audio.device),
+                format!(
+                    "{} · {}",
+                    audio.device,
+                    crate::i18n::fmt(
+                        "Tab for {what}",
+                        &[("what", &crate::i18n::tr("Output devices"))]
+                    )
+                ),
                 Action::Command(Command::Mute(!audio.muted)),
             )
             .glyph(if audio.muted { glyph::MUTED } else { glyph::VOLUME })
-            .verb(if audio.muted { "Unmute" } else { "Mute" });
+            .verb(if audio.muted {
+                crate::i18n::tr("Unmute")
+            } else {
+                crate::i18n::tr("Mute")
+            });
             item.drill = Some(Drill::AudioOutputs);
-            vec![item, open("Sound settings", SOUND_SETTINGS)]
+            vec![item, open(crate::i18n::tr("Sound settings"), SOUND_SETTINGS)]
         }
         Some("up") => vec![set(audio.volume + 10)],
         Some("down") => vec![set(audio.volume.saturating_sub(10))],
@@ -762,7 +776,11 @@ fn media_items(words: &[&str], state: Option<&Option<media::State>>) -> Vec<Resu
     let Some(Some(media)) = state else {
         // Nothing to control. Only "media" and "music" say so.
         return if matches!(*name, "media" | "music") {
-            vec![row("Nothing is playing", "", Action::None).glyph(glyph::PLAY).verb("")]
+            vec![
+                row(crate::i18n::tr("Nothing is playing"), "", Action::None)
+                    .glyph(glyph::PLAY)
+                    .verb(""),
+            ]
         } else {
             Vec::new()
         };
@@ -778,7 +796,11 @@ fn media_items(words: &[&str], state: Option<&Option<media::State>>) -> Vec<Resu
             .verb(verb)
     };
     // One play/pause toggle for whatever is playing, under every name.
-    let status = if media.playing { "Playing" } else { "Paused" };
+    let status = if media.playing {
+        crate::i18n::tr("Playing")
+    } else {
+        crate::i18n::tr("Paused")
+    };
     let toggle = row(
         if media.title.is_empty() {
             status
@@ -793,20 +815,39 @@ fn media_items(words: &[&str], state: Option<&Option<media::State>>) -> Vec<Resu
         Action::Command(Command::Media(Control::toggle(media.playing))),
     )
     .glyph(if media.playing { glyph::PAUSE } else { glyph::PLAY })
-    .verb(if media.playing { "Pause" } else { "Play" });
+    .verb(if media.playing {
+        crate::i18n::tr("Pause")
+    } else {
+        crate::i18n::tr("Play")
+    });
     match *name {
         "play" | "resume" | "pause" => vec![toggle],
-        "next" | "skip" => vec![control("Next track", Control::Next, glyph::NEXT, "Next")],
+        "next" | "skip" => vec![control(
+            crate::i18n::tr("Next track"),
+            Control::Next,
+            glyph::NEXT,
+            crate::i18n::tr("Next"),
+        )],
         "previous" | "prev" => vec![control(
-            "Previous track",
+            crate::i18n::tr("Previous track"),
             Control::Previous,
             glyph::PREVIOUS,
-            "Previous",
+            crate::i18n::tr("Previous"),
         )],
         "media" | "music" => vec![
             toggle,
-            control("Next track", Control::Next, glyph::NEXT, "Next"),
-            control("Previous track", Control::Previous, glyph::PREVIOUS, "Previous"),
+            control(
+                crate::i18n::tr("Next track"),
+                Control::Next,
+                glyph::NEXT,
+                crate::i18n::tr("Next"),
+            ),
+            control(
+                crate::i18n::tr("Previous track"),
+                Control::Previous,
+                glyph::PREVIOUS,
+                crate::i18n::tr("Previous"),
+            ),
         ],
         _ => Vec::new(),
     }
@@ -830,13 +871,21 @@ fn power_items_with_capability(query: &str, can_hibernate: bool) -> Vec<ResultIt
         .filter(|p| p.keywords().iter().any(|keyword| keyword.starts_with(query)))
         .map(|p| {
             let subtitle = if p.needs_confirmation() {
-                format!("{} · Press Enter twice", p.description())
+                format!(
+                    "{} · {}",
+                    crate::i18n::tr(p.description()),
+                    crate::i18n::tr("Press Enter twice")
+                )
             } else {
-                p.description().to_string()
+                crate::i18n::tr(p.description()).to_string()
             };
-            row(p.title(), subtitle, Action::Command(Command::Power(p)))
-                .glyph(p.glyph())
-                .verb(p.title())
+            row(
+                crate::i18n::tr(p.title()),
+                subtitle,
+                Action::Command(Command::Power(p)),
+            )
+            .glyph(p.glyph())
+            .verb(crate::i18n::tr(p.title()))
         })
         .collect()
 }
@@ -860,12 +909,12 @@ fn wisp_settings_item(query: &str) -> Option<ResultItem> {
     .any(|keyword| keyword.starts_with(query));
     matches.then(|| {
         row(
-            format!("{} Settings", crate::channel::NAME),
-            "Theme, shortcut, dock and more",
+            format!("{} {}", crate::channel::NAME, crate::i18n::tr("Settings")),
+            crate::i18n::tr("Theme, shortcut, dock and more"),
             Action::Command(Command::WispSettings),
         )
         .glyph(glyph::SETTINGS)
-        .verb("Open")
+        .verb(crate::i18n::tr("Open"))
     })
 }
 
@@ -879,14 +928,14 @@ fn quit_item(query: &str) -> Option<ResultItem> {
         .iter()
         .any(|verb| verb.starts_with(query) || format!("{verb} {name}").starts_with(query));
     matches.then(|| {
-        let title = format!("Quit {}", crate::channel::NAME);
+        let title = format!("{} {}", crate::i18n::tr("Quit"), crate::channel::NAME);
         row(
             &title,
-            "Closes the launcher and restores the taskbar",
+            crate::i18n::tr("Closes the launcher and restores the taskbar"),
             Action::Command(Command::Quit),
         )
         .glyph(glyph::CLOSE)
-        .verb("Quit")
+        .verb(crate::i18n::tr("Quit"))
     })
 }
 
@@ -898,19 +947,29 @@ fn time_items(words: &[&str]) -> Vec<ResultItem> {
             return vec![
                 row(
                     format!("{} · {}", now.time(), now.short_date()),
-                    "Local time · Enter to copy",
+                    crate::i18n::fmt(
+                        "{query} · Enter to copy",
+                        &[("query", &crate::i18n::tr("Local time"))],
+                    ),
                     Action::Copy(now.time()),
                 )
                 .glyph(glyph::CLOCK)
-                .verb("Copy"),
+                .verb(crate::i18n::tr("Copy")),
             ];
         }
         ["date"] | ["today"] => {
             let date = time::local().long_date();
             return vec![
-                row(date.clone(), "Today · Enter to copy", Action::Copy(date))
-                    .glyph(glyph::CALENDAR)
-                    .verb("Copy"),
+                row(
+                    date.clone(),
+                    crate::i18n::fmt(
+                        "{query} · Enter to copy",
+                        &[("query", &crate::i18n::tr("Today"))],
+                    ),
+                    Action::Copy(date),
+                )
+                .glyph(glyph::CALENDAR)
+                .verb(crate::i18n::tr("Copy")),
             ];
         }
         ["time", "in", place @ ..] | ["time", place @ ..] => place.join(" "),
@@ -928,7 +987,7 @@ fn time_items(words: &[&str]) -> Vec<ResultItem> {
                     Action::Copy(clock.time()),
                 )
                 .glyph(glyph::CLOCK)
-                .verb("Copy"),
+                .verb(crate::i18n::tr("Copy")),
             )
         })
         .collect()
@@ -950,7 +1009,7 @@ fn window_items(filter: &str, windows: &[open_windows::Window]) -> Vec<ResultIte
                 Action::Command(Command::FocusWindow(w.hwnd)),
             )
             .glyph(glyph::WINDOW)
-            .verb("Switch");
+            .verb(crate::i18n::tr("Switch"));
             item.icon = w.icon_key();
             item
         })
@@ -960,9 +1019,9 @@ fn window_items(filter: &str, windows: &[open_windows::Window]) -> Vec<ResultIte
 /// The row shown while a list loads.
 pub fn loading(drill: Drill) -> ResultItem {
     let title = match drill {
-        Drill::WifiNetworks => "Looking for networks…",
-        Drill::BluetoothDevices => "Looking for devices…",
-        Drill::AudioOutputs => "Looking for output devices…",
+        Drill::WifiNetworks => crate::i18n::tr("Looking for networks…"),
+        Drill::BluetoothDevices => crate::i18n::tr("Looking for devices…"),
+        Drill::AudioOutputs => crate::i18n::tr("Looking for output devices…"),
     };
     row(title, "", Action::None).glyph(drill.glyph()).verb("")
 }
@@ -986,21 +1045,28 @@ pub fn network_items(
     {
         return vec![
             row(
-                "Wi-Fi is off",
-                "Turn it on to see networks",
+                crate::i18n::fmt(
+                    "{name} is off",
+                    &[("name", &crate::i18n::tr("Wi-Fi"))],
+                ),
+                crate::i18n::tr("Turn it on to see networks"),
                 Action::Command(Command::WifiPower(true)),
             )
             .glyph(glyph::WIFI)
-            .verb("Turn on"),
+            .verb(crate::i18n::tr("Turn on")),
         ];
     }
     let networks = match networks {
         None => return vec![loading(Drill::WifiNetworks)],
         Some(Err(error)) => {
             return vec![
-                row("Cannot list networks", error, Action::Open(WIFI_SETTINGS.into()))
-                    .glyph(glyph::WIFI)
-                    .verb("Open"),
+                row(
+                    crate::i18n::tr("Cannot list networks"),
+                    error,
+                    Action::Open(WIFI_SETTINGS.into()),
+                )
+                .glyph(glyph::WIFI)
+                .verb(crate::i18n::tr("Open")),
             ];
         }
         Some(Ok(networks)) => networks,
@@ -1010,24 +1076,37 @@ pub fn network_items(
         .iter()
         .map(|network| {
             let mut details = vec![if network.connected {
-                "Connected"
+                crate::i18n::tr("Connected")
             } else if network.profile.is_some() {
-                "Saved"
+                crate::i18n::tr("Saved")
             } else {
-                "New"
+                crate::i18n::tr("New")
             }];
             // Without location access, saved networks have no security details.
             if !networks.location_off {
-                details.push(if network.secured { "secured" } else { "open" });
+                details.push(if network.secured {
+                    crate::i18n::tr("secured")
+                } else {
+                    crate::i18n::tr("open")
+                });
             }
             let mut subtitle = details.join(" · ");
             if let Some(signal) = network.signal {
-                subtitle.push_str(&format!(" · {signal}% signal"));
+                subtitle.push_str(&format!(
+                    " · {}",
+                    crate::i18n::fmt("{signal}% signal", &[("signal", &signal)])
+                ));
             }
             let (action, verb) = match &network.profile {
-                _ if network.connected => (Action::Open(WIFI_SETTINGS.into()), "Settings"),
-                Some(profile) => (Action::Command(Command::WifiConnect(profile.clone())), "Connect"),
-                None => (Action::Open(NETWORK_FLYOUT.into()), "Connect"),
+                _ if network.connected => (
+                    Action::Open(WIFI_SETTINGS.into()),
+                    crate::i18n::tr("Settings"),
+                ),
+                Some(profile) => (
+                    Action::Command(Command::WifiConnect(profile.clone())),
+                    crate::i18n::tr("Connect"),
+                ),
+                None => (Action::Open(NETWORK_FLYOUT.into()), crate::i18n::tr("Connect")),
             };
             let glyph = if network.connected {
                 glyph::CHECK
@@ -1042,12 +1121,12 @@ pub fn network_items(
     if networks.location_off {
         items.push(
             row(
-                "Show networks nearby",
-                "Windows needs location access to list nearby Wi-Fi networks",
+                crate::i18n::tr("Show networks nearby"),
+                crate::i18n::tr("Windows needs location access to list nearby Wi-Fi networks"),
                 Action::Open(LOCATION_SETTINGS.into()),
             )
             .glyph(glyph::LOCATION)
-            .verb("Open"),
+            .verb(crate::i18n::tr("Open")),
         );
     }
     items
@@ -1057,32 +1136,47 @@ pub fn network_items(
 /// so Enter opens Bluetooth settings.
 fn device_items(state: Option<bluetooth::State>) -> Vec<ResultItem> {
     match state {
-        None => vec![open("This PC has no Bluetooth adapter", BLUETOOTH_SETTINGS)],
+        None => vec![open(
+            &crate::i18n::fmt(
+                "This PC has no {name} adapter.",
+                &[("name", &crate::i18n::tr("Bluetooth"))],
+            ),
+            BLUETOOTH_SETTINGS,
+        )],
         Some(state) if !state.on => vec![
             row(
-                "Bluetooth is off",
-                "Turn it on to see devices",
+                crate::i18n::fmt(
+                    "{name} is off",
+                    &[("name", &crate::i18n::tr("Bluetooth"))],
+                ),
+                crate::i18n::tr("Turn it on to see devices"),
                 Action::Command(Command::BluetoothPower(true)),
             )
             .glyph(glyph::BLUETOOTH)
-            .verb("Turn on"),
+            .verb(crate::i18n::tr("Turn on")),
         ],
         Some(_) => {
             let devices = bluetooth::devices();
             if devices.is_empty() {
-                return vec![open("No paired devices", BLUETOOTH_SETTINGS)];
+                return vec![open(crate::i18n::tr("No paired devices"), BLUETOOTH_SETTINGS)];
             }
             devices
                 .into_iter()
                 .map(|device| {
                     let (subtitle, glyph) = if device.connected {
-                        ("Connected · Enter for Bluetooth settings", glyph::CHECK)
+                        (
+                            crate::i18n::tr("Connected · Enter for Bluetooth settings"),
+                            glyph::CHECK,
+                        )
                     } else {
-                        ("Paired · Enter for Bluetooth settings", glyph::BLUETOOTH)
+                        (
+                            crate::i18n::tr("Paired · Enter for Bluetooth settings"),
+                            glyph::BLUETOOTH,
+                        )
                     };
                     row(device.name, subtitle, Action::Open(BLUETOOTH_SETTINGS.into()))
                         .glyph(glyph)
-                        .verb("Settings")
+                        .verb(crate::i18n::tr("Settings"))
                 })
                 .collect()
         }
@@ -1091,23 +1185,35 @@ fn device_items(state: Option<bluetooth::State>) -> Vec<ResultItem> {
 
 fn output_items(outputs: Result<Vec<audio::Output>, String>) -> Vec<ResultItem> {
     match outputs {
-        Err(error) => vec![open(&format!("Cannot list output devices: {error}"), SOUND_SETTINGS)],
-        Ok(outputs) if outputs.is_empty() => vec![open("No output devices", SOUND_SETTINGS)],
+        Err(error) => vec![open(
+            &crate::i18n::fmt(
+                "Cannot list output devices: {error}",
+                &[("error", &error)]
+            ),
+            SOUND_SETTINGS,
+        )],
+        Ok(outputs) if outputs.is_empty() => {
+            vec![open(crate::i18n::tr("No output devices"), SOUND_SETTINGS)]
+        }
         Ok(outputs) => outputs
             .into_iter()
             .map(|output| {
                 if output.default {
-                    row(output.name, "In use", Action::Open(SOUND_SETTINGS.into()))
-                        .glyph(glyph::CHECK)
-                        .verb("Settings")
+                    row(
+                        output.name,
+                        crate::i18n::tr("In use"),
+                        Action::Open(SOUND_SETTINGS.into()),
+                    )
+                    .glyph(glyph::CHECK)
+                    .verb(crate::i18n::tr("Settings"))
                 } else {
                     row(
                         output.name,
-                        "Output device",
+                        crate::i18n::tr("Output device"),
                         Action::Command(Command::Output(output.id)),
                     )
                     .glyph(glyph::SPEAKER)
-                    .verb("Use")
+                    .verb(crate::i18n::tr("Use"))
                 }
             })
             .collect(),
@@ -1134,12 +1240,14 @@ fn setting_actions(query: &str, state: &State) -> Vec<ResultItem> {
             if let (Some(target), Some(on)) = (target, state.night_light) {
                 items.push(
                     row(
-                        if target {
-                            "Turn Night Light on"
-                        } else {
-                            "Turn Night Light off"
-                        },
-                        if on { "Night Light is on" } else { "Night Light is off" },
+                        crate::i18n::fmt(
+                            if target { "Turn {name} on" } else { "Turn {name} off" },
+                            &[("name", &crate::i18n::tr("Night light"))],
+                        ),
+                        crate::i18n::fmt(
+                            if on { "{name} is on" } else { "{name} is off" },
+                            &[("name", &crate::i18n::tr("Night light"))],
+                        ),
                         Action::Command(Command::NightLight(target)),
                     )
                     .glyph(glyph::SETTINGS),
@@ -1163,16 +1271,16 @@ fn setting_actions(query: &str, state: &State) -> Vec<ResultItem> {
         {
             let light = !modes[0];
             let current = match modes {
-                [true, true] => "Light mode is on",
-                [false, false] => "Dark mode is on",
-                _ => "Mixed app and system modes",
+                [true, true] => crate::i18n::tr("Light mode is on"),
+                [false, false] => crate::i18n::tr("Dark mode is on"),
+                _ => crate::i18n::tr("Mixed app and system modes"),
             };
             items.push(
                 row(
                     if light {
-                        "Switch to light mode"
+                        crate::i18n::tr("Switch to light mode")
                     } else {
-                        "Switch to dark mode"
+                        crate::i18n::tr("Switch to dark mode")
                     },
                     current,
                     Action::Command(Command::LightMode(light)),
@@ -1315,12 +1423,27 @@ mod tests {
     #[test]
     fn sets_volume_and_mutes() {
         let state = ready();
-        assert_eq!(titles("vol", &state)[0], "Volume · 43%");
-        assert_eq!(titles("vol 40", &state), ["Set volume to 40%"]);
-        assert_eq!(titles("volume 140", &state), ["Set volume to 100%"]);
-        assert_eq!(titles("vol up", &state), ["Set volume to 53%"]);
-        assert_eq!(titles("vol -50", &state), ["Set volume to 0%"]);
-        assert_eq!(titles("mute", &state), ["Mute"]);
+        assert_eq!(
+            titles("vol", &state)[0],
+            crate::i18n::fmt("Volume · {volume}%", &[("volume", &43u32)])
+        );
+        assert_eq!(
+            titles("vol 40", &state),
+            [crate::i18n::fmt("Set volume to {percent}%", &[("percent", &40u32)])]
+        );
+        assert_eq!(
+            titles("volume 140", &state),
+            [crate::i18n::fmt("Set volume to {percent}%", &[("percent", &100u32)])]
+        );
+        assert_eq!(
+            titles("vol up", &state),
+            [crate::i18n::fmt("Set volume to {percent}%", &[("percent", &53u32)])]
+        );
+        assert_eq!(
+            titles("vol -50", &state),
+            [crate::i18n::fmt("Set volume to {percent}%", &[("percent", &0u32)])]
+        );
+        assert_eq!(titles("mute", &state), [crate::i18n::tr("Mute")]);
         assert!(titles("vol loud", &state).is_empty());
     }
 
@@ -1337,18 +1460,19 @@ mod tests {
             ..ready()
         };
         assert!(titles("next", &idle).is_empty());
-        assert_eq!(titles("music", &idle), ["Nothing is playing"]);
+        assert_eq!(titles("music", &idle), [crate::i18n::tr("Nothing is playing")]);
     }
 
     #[test]
     fn finds_power_commands_time_and_settings() {
         let state = ready();
-        assert_eq!(titles("restart", &state), ["Restart"]);
-        assert_eq!(titles("shut", &state), ["Shut down"]);
+        assert_eq!(titles("restart", &state), [crate::i18n::tr("Restart")]);
+        assert_eq!(titles("shut", &state), [crate::i18n::tr("Shut down")]);
         assert!(titles("re", &state).is_empty());
-        assert_eq!(titles("quit", &state), ["Quit Wisp"]);
-        assert_eq!(titles("exit wi", &state), ["Quit Wisp"]);
-        let settings = format!("{} Settings", crate::channel::NAME);
+        let quit = format!("{} {}", crate::i18n::tr("Quit"), crate::channel::NAME);
+        assert_eq!(titles("quit", &state), [quit.clone()]);
+        assert_eq!(titles("exit wi", &state), [quit]);
+        let settings = format!("{} {}", crate::channel::NAME, crate::i18n::tr("Settings"));
         for query in [
             "wisp",
             "wis",
@@ -1362,10 +1486,17 @@ mod tests {
         }
         assert!(!titles("se", &state).contains(&settings));
         assert!(!titles("wifi", &state).contains(&settings));
-        assert_eq!(search("lock", &state)[0].subtitle, "Locks the PC");
+        assert_eq!(
+            search("lock", &state)[0].subtitle,
+            crate::i18n::tr("Locks the PC")
+        );
         assert_eq!(
             search("restart", &state)[0].subtitle,
-            "Restarts the PC · Press Enter twice"
+            format!(
+                "{} · {}",
+                crate::i18n::tr("Restarts the PC"),
+                crate::i18n::tr("Press Enter twice")
+            )
         );
         assert!(search("time", &state)[0].title.contains(" · "));
         assert_eq!(search("time tokyo", &state)[0].glyph, Some(glyph::CLOCK));
@@ -1388,8 +1519,11 @@ mod tests {
         for query in ["hib", "hiber", "hibernate", "hibernation"] {
             let items = power_items_with_capability(query, true);
             assert_eq!(items.len(), 1, "{query}");
-            assert_eq!(items[0].title, "Hibernate");
-            assert_eq!(items[0].subtitle, "Saves your session and turns off the PC");
+            assert_eq!(items[0].title, crate::i18n::tr("Hibernate"));
+            assert_eq!(
+                items[0].subtitle,
+                crate::i18n::tr("Saves your session and turns off the PC")
+            );
             assert!(matches!(
                 items[0].action,
                 Action::Command(Command::Power(Power::Hibernate))
@@ -1399,7 +1533,10 @@ mod tests {
         }
         assert!(power_items_with_capability("hi", true).is_empty());
         assert!(power_items_with_capability("hibernate please", true).is_empty());
-        assert_eq!(power_items_with_capability("sleep", false)[0].title, "Sleep");
+        assert_eq!(
+            power_items_with_capability("sleep", false)[0].title,
+            crate::i18n::tr("Sleep")
+        );
         assert!(!Power::Hibernate.needs_confirmation());
         assert!(Power::ShutDown.needs_confirmation());
         assert!(Power::Restart.needs_confirmation());
@@ -1449,13 +1586,23 @@ mod tests {
             location_off: true,
         });
         let items = network_items(state.wifi.as_ref(), Some(&networks));
-        assert_eq!(items[0].subtitle, "Connected · 80% signal");
-        assert_eq!(items[1].subtitle, "Saved");
+        assert_eq!(
+            items[0].subtitle,
+            format!(
+                "{} · {}",
+                crate::i18n::tr("Connected"),
+                crate::i18n::fmt("{signal}% signal", &[("signal", &80u32)])
+            )
+        );
+        assert_eq!(items[1].subtitle, crate::i18n::tr("Saved"));
         assert!(matches!(&items[1].action, Action::Command(Command::WifiConnect(p)) if p == "Office"));
-        assert_eq!(items.last().unwrap().title, "Show networks nearby");
+        assert_eq!(
+            items.last().unwrap().title,
+            crate::i18n::tr("Show networks nearby")
+        );
         assert_eq!(
             network_items(state.wifi.as_ref(), None)[0].title,
-            "Looking for networks…"
+            crate::i18n::tr("Looking for networks…")
         );
     }
 }
@@ -1481,11 +1628,10 @@ mod system_action_tests {
             let rows = search("night light", &state);
             assert_eq!(
                 rows[0].title,
-                if on {
-                    "Turn Night Light off"
-                } else {
-                    "Turn Night Light on"
-                }
+                crate::i18n::fmt(
+                    if on { "Turn {name} off" } else { "Turn {name} on" },
+                    &[("name", &crate::i18n::tr("Night light"))]
+                )
             );
             assert!(matches!(rows[0].action, Action::Command(Command::NightLight(target)) if target != on));
             assert!(matches!(
@@ -1559,9 +1705,9 @@ mod system_action_tests {
     #[test]
     fn color_mode_is_one_toggle_under_every_name() {
         for (modes, light, subtitle) in [
-            ([true, true], false, "Light mode is on"),
-            ([false, false], true, "Dark mode is on"),
-            ([true, false], false, "Mixed app and system modes"),
+            ([true, true], false, crate::i18n::tr("Light mode is on")),
+            ([false, false], true, crate::i18n::tr("Dark mode is on")),
+            ([true, false], false, crate::i18n::tr("Mixed app and system modes")),
         ] {
             let state = State {
                 color_modes: Some(modes),

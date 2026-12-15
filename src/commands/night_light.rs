@@ -170,16 +170,18 @@ fn rewrite(original: &[u8], on: bool, highest: u64, now: Duration) -> Result<Opt
 /// Called only by the commands worker, which retains its highest write stamp.
 pub fn set(on: bool, highest: &mut u64) -> Result<(), String> {
     // A missing or oversized value is as unknown as an unknown layout.
-    let original = read_bytes().map_err(|_| UNSUPPORTED)?;
+    let original = read_bytes().map_err(|_| crate::i18n::tr(UNSUPPORTED).to_string())?;
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|e| e.to_string())?;
-    let Some((bytes, modified)) = rewrite(&original, on, *highest, now)? else {
+    let Some((bytes, modified)) = rewrite(&original, on, *highest, now)
+        .map_err(|e| crate::i18n::tr(e).to_string())?
+    else {
         return Ok(());
     };
     // Do not overwrite a change made while this command was preparing its write.
     if read_bytes()? != original {
-        return Err("Night Light changed. Try again.".into());
+        return Err(crate::i18n::tr("Night Light changed. Try again.").into());
     }
     unsafe {
         let mut key = HKEY::default();
@@ -192,7 +194,7 @@ pub fn set(on: bool, highest: &mut u64) -> Result<(), String> {
     }
     *highest = modified;
     if read() != Some(on) {
-        return Err("Windows did not keep the Night Light change.".into());
+        return Err(crate::i18n::tr("Windows did not keep the Night Light change.").into());
     }
     Ok(())
 }

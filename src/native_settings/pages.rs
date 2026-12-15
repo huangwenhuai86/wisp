@@ -78,7 +78,7 @@ impl Settings {
                 "next",
                 "",
                 "",
-                Kind::Button(if step == 2 { crate::i18n::tr("Done") } else { crate::i18n::tr("Next") }.into()),
+                Kind::Button(if step == 2 { crate::i18n::tr("Done") } else { crate::i18n::tr("Next step") }.into()),
             );
             for row in rows.iter_mut().skip(4) {
                 if matches!(row.id.as_str(), "hotkey" | "record") {

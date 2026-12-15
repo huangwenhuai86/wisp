@@ -439,7 +439,7 @@ pub fn set_app_volume(pid: u32, percent: u32) -> Result<(), String> {
     if set {
         Ok(())
     } else {
-        Err("The app stopped playing sound.".into())
+        Err(crate::i18n::tr("The app stopped playing sound.").into())
     }
 }
 

@@ -230,7 +230,7 @@ pub fn cached_networks() -> Result<Networks, String> {
 
 fn read_networks(scan: bool) -> Result<Networks, String> {
     let client = Client::open()?;
-    let interface = client.interface().ok_or("This PC has no Wi-Fi adapter.")?;
+    let interface = client.interface().ok_or_else(|| crate::i18n::fmt("This PC has no {name} adapter.", &[("name", &crate::i18n::tr("Wi-Fi"))]))?;
     let code = if scan { client.scan(&interface) } else { 0 };
     if code != ERROR_ACCESS_DENIED.0 {
         win32(code)?;
@@ -261,7 +261,7 @@ fn read_networks(scan: bool) -> Result<Networks, String> {
 /// Windows accepted the request.
 pub fn connect(profile: &str) -> Result<(), String> {
     let client = Client::open()?;
-    let interface = client.interface().ok_or("This PC has no Wi-Fi adapter.")?;
+    let interface = client.interface().ok_or_else(|| crate::i18n::fmt("This PC has no {name} adapter.", &[("name", &crate::i18n::tr("Wi-Fi"))]))?;
     let profile = HSTRING::from(profile);
     let parameters = WLAN_CONNECTION_PARAMETERS {
         wlanConnectionMode: wlan_connection_mode_profile,
@@ -374,7 +374,7 @@ impl Client {
         let (mut version, mut handle) = (0, HANDLE::default());
         match unsafe { WlanOpenHandle(2, None, &mut version, &mut handle) } {
             0 => Ok(Self(handle)),
-            _ => Err("Cannot reach the WLAN service.".into()),
+            _ => Err(crate::i18n::tr("Cannot reach the WLAN service.").into()),
         }
     }
 
@@ -562,7 +562,7 @@ impl Drop for Client {
 /// Disconnects the same adapter used by the list.
 pub fn disconnect() -> Result<(), String> {
     let client = Client::open()?;
-    let interface = client.interface().ok_or("This PC has no Wi-Fi adapter.")?;
+    let interface = client.interface().ok_or_else(|| crate::i18n::fmt("This PC has no {name} adapter.", &[("name", &crate::i18n::tr("Wi-Fi"))]))?;
     win32(unsafe { WlanDisconnect(client.0, &interface, None) })?;
     for _ in 0..16 {
         if connected_name().is_none() {
@@ -570,7 +570,7 @@ pub fn disconnect() -> Result<(), String> {
         }
         std::thread::sleep(std::time::Duration::from_millis(500));
     }
-    Err("Could not disconnect. Try Windows Wi-Fi settings.".into())
+    Err(crate::i18n::tr("Could not disconnect. Try Windows Wi-Fi settings.").into())
 }
 
 /// Turns a WLAN call's Win32 error code into Windows' message for it.
@@ -607,12 +607,12 @@ pub fn join(network: &Network, password: Option<&str>) -> Result<(), String> {
         connect(profile)?;
     } else {
         let client = Client::open()?;
-        let interface = client.interface().ok_or("This PC has no Wi-Fi adapter.")?;
+        let interface = client.interface().ok_or_else(|| crate::i18n::fmt("This PC has no {name} adapter.", &[("name", &crate::i18n::tr("Wi-Fi"))]))?;
         // Read the advertised authentication, never silently downgrade a network.
         let mut list = std::ptr::null_mut();
         win32(unsafe { WlanGetAvailableNetworkList(client.0, &interface, 0, None, &mut list) })?;
         if list.is_null() {
-            return Err("No networks available.".into());
+            return Err(crate::i18n::tr("No networks available.").into());
         }
         let auth = unsafe {
             let items = std::slice::from_raw_parts((*list).Network.as_ptr(), (*list).dwNumberOfItems as usize);
@@ -627,10 +627,10 @@ pub fn join(network: &Network, password: Option<&str>) -> Result<(), String> {
             Some(DOT11_AUTH_ALGO_80211_OPEN) if !network.secured => "open",
             Some(DOT11_AUTH_ALGO_RSNA_PSK) => "WPA2PSK",
             Some(DOT11_AUTH_ALGO_WPA3_SAE) => "WPA3SAE",
-            _ => return Err("This network needs Windows Wi-Fi settings to connect.".into()),
+            _ => return Err(crate::i18n::tr("This network needs Windows Wi-Fi settings to connect.").into()),
         };
         if network.secured && password.is_none_or(str::is_empty) {
-            return Err("Enter the network password.".into());
+            return Err(crate::i18n::tr("Enter the network password.").into());
         }
         let xml = HSTRING::from(profile_xml(&network.name, password, auth));
         let mut reason = 0;
@@ -661,7 +661,7 @@ pub fn join(network: &Network, password: Option<&str>) -> Result<(), String> {
     }
     // A wrong password must not stay saved, or the next attempt would skip asking for it.
     forget(created, &network.name);
-    Err("Could not connect. Check the password and try again.".into())
+    Err(crate::i18n::tr("Could not connect. Check the password and try again.").into())
 }
 
 fn forget(created: Option<(Client, GUID)>, name: &str) {

@@ -103,15 +103,15 @@ pub fn state() -> Option<Option<u32>> {
 /// Sets every display that answers to `percent`. The commands worker waits
 /// for the hardware result while the launcher stays responsive.
 pub fn set(percent: u32) -> Result<(), String> {
-    let worker = WORKER.get().ok_or("Brightness is not available.")?;
+    let worker = WORKER.get().ok_or(crate::i18n::tr("Brightness is not available."))?;
     let (reply, result) = channel();
     worker
         .tx
         .lock()
-        .map_err(|_| "Brightness is not available.")?
+        .map_err(|_| crate::i18n::tr("Brightness is not available."))?
         .send(Msg::Set(percent.min(100), reply))
-        .map_err(|_| "Brightness is not available.")?;
-    result.recv().map_err(|_| "Brightness is not available.")?
+        .map_err(|_| crate::i18n::tr("Brightness is not available."))?;
+    result.recv().map_err(|_| crate::i18n::tr("Brightness is not available."))?
 }
 
 fn set_shown(level: Option<Option<u32>>) -> bool {
@@ -154,7 +154,7 @@ fn work(rx: Receiver<Msg>, changed: impl Fn()) {
                     std::thread::sleep(wait);
                 }
                 let result = match displays.is_empty() {
-                    true => Err("Brightness is not available.".to_owned()),
+                    true => Err(crate::i18n::tr("Brightness is not available.").to_owned()),
                     false => {
                         let writes = displays
                             .iter_mut()
@@ -191,7 +191,10 @@ fn write_result(writes: impl Iterator<Item = windows::core::Result<()>>) -> Resu
         }
     }
     first_error.map_or(Ok(()), |error| {
-        Err(format!("Could not set display brightness: {error}"))
+        Err(crate::i18n::fmt(
+            "Could not set display brightness: {error}",
+            &[("error", &error)],
+        ))
     })
 }
 
