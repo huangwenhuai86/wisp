@@ -148,7 +148,6 @@ const PAGES: &[(&str, &str, &str, &str)] = &[
         "ms-settings:taskbar",
         "SettingsPageTaskbar/DisplayName",
     ),
-    ("Fonts", "font", "ms-settings:fonts", "SettingsPageFonts/DisplayName"),
     (
         "Installed apps",
         "uninstall programs apps features",

@@ -23,6 +23,7 @@ mod i18n;
 mod indexer;
 mod install;
 mod launch;
+mod memlog;
 mod messages;
 mod migration;
 mod minimize;
@@ -45,8 +46,16 @@ mod update_notice;
 mod util;
 mod win_key;
 
+#[global_allocator]
+static ALLOC: memlog::Counting = memlog::Counting;
+
 fn main() {
     panic_log::install();
+    // Memory instrumentation stays compiled in but off by default; set
+    // WISP_MEMLOG to write the periodic allocation log to memlog.txt.
+    if std::env::var_os("WISP_MEMLOG").is_some() {
+        memlog::start();
+    }
     let args: Vec<String> = std::env::args().collect();
     match migration::dispatch(&args) {
         Ok(true) => return,

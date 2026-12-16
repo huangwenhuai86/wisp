@@ -622,6 +622,13 @@ impl Renderer {
         }
     }
 
+    /// Drops the render target together with its cached bitmaps. The next
+    /// frame recreates it lazily, so this only gives memory back while the
+    /// launcher is hidden.
+    pub fn release_target(&mut self) {
+        self.target = None;
+    }
+
     pub fn set_dpi(&mut self, dpi: u32) {
         self.dpi = dpi as f32;
         if let Some(t) = &self.target {
@@ -817,9 +824,8 @@ pub(crate) unsafe fn text_format(
     }
 }
 
-/// The font families Wisp draws with. Windows 10 lacks the Windows 11 fonts,
-/// and without an icon font every glyph draws as a box, so each falls back to
-/// its Windows 10 counterpart.
+/// The font families Wisp draws with. Hardcoded: Wisp no longer queries the
+/// system font collection or falls back for Windows 10.
 #[derive(Clone, Copy)]
 pub struct Fonts {
     pub text: PCWSTR,
@@ -828,25 +834,11 @@ pub struct Fonts {
 }
 
 impl Fonts {
-    pub fn installed(dw: &IDWriteFactory) -> Fonts {
-        let mut collection = None;
-        let collection = unsafe { dw.GetSystemFontCollection(&mut collection, false) }
-            .ok()
-            .and(collection);
-        let pick = |preferred: PCWSTR, fallback: PCWSTR| {
-            let Some(collection) = &collection else {
-                return preferred;
-            };
-            let (mut index, mut exists) = (0, false.into());
-            match unsafe { collection.FindFamilyName(preferred, &mut index, &mut exists) } {
-                Ok(()) if !exists.as_bool() => fallback,
-                _ => preferred,
-            }
-        };
+    pub fn installed(_dw: &IDWriteFactory) -> Fonts {
         Fonts {
-            text: pick(w!("Segoe UI Variable Text"), w!("Segoe UI")),
-            display: pick(w!("Segoe UI Variable Display"), w!("Segoe UI")),
-            icons: pick(w!("Segoe Fluent Icons"), w!("Segoe MDL2 Assets")),
+            text: w!("Segoe UI Variable Text"),
+            display: w!("Segoe UI Variable Display"),
+            icons: w!("Segoe Fluent Icons"),
         }
     }
 }

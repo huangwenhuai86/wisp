@@ -1258,6 +1258,7 @@ impl Launcher {
             let _ = KillTimer(Some(self.hwnd), SURFACE_TIMER);
             let _ = ShowWindow(self.hwnd, SW_HIDE);
         }
+        self.renderer.release_target();
         self.morph = None;
         self.outline = None;
         self.apply_theme();
@@ -1592,6 +1593,9 @@ impl Launcher {
             if let Some(dock) = &mut self.dock {
                 dock.resume();
             }
+            // The launcher panel is gone; give its render target and cached
+            // bitmaps back instead of holding them while idle.
+            self.renderer.release_target();
         }
     }
 
