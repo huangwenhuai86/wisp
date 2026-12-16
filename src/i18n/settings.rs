@@ -174,6 +174,7 @@ pub(super) fn translate(key: &str) -> Option<&'static str> {
         "Each status name must appear only once." => Some("每个状态名称只能出现一次。"),
         "Shortcut must be text." => Some("快捷键必须为文本。"),
         "{key} must be true or false." => Some("{key} 必须为 true 或 false。"),
+        "{key} must be text." => Some("{key} 必须为文本。"),
         "Search URL must be text." => Some("搜索 URL 必须为文本。"),
         "Choose between 1 and 20 results." => Some("请选择 1 到 20 之间的结果数。"),
         "position must be center or bottom." => Some("position 必须为 center 或 bottom。"),
